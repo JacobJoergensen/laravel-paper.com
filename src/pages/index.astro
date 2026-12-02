@@ -6,8 +6,9 @@ import Hero from "../components/Hero.astro";
 import Nav from "../components/Nav.astro";
 import GetStarted from "../components/GetStarted.astro";
 import Layout from "../layouts/Layout.astro";
+import { defaultVersion } from "../config/Versions";
 
-const changelog = await getEntry("docs", "changelog");
+const changelog = await getEntry("docs", `${defaultVersion}/changelog`);
 const release = /^## Version (\S+) \((\d{4}-\d{2}-\d{2})\)/m.exec(changelog?.body ?? "");
 
 const stars = await fetch("https://api.github.com/repos/jacobjoergensen/laravel-paper")

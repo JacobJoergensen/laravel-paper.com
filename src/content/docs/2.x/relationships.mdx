@@ -1,0 +1,289 @@
+---
+title: Relationships
+description: A frontmatter field is the foreign key between two content directories.
+group: Usage
+order: 60
+---
+
+import Callout from "../../../components/docs/Callout.astro";
+
+Two content directories are joined through a frontmatter field. A post names its author:
+
+```markdown
+---
+title: Hello World
+author_slug: jane-doe
+---
+```
+
+And the model reads it:
+
+```php
+use JacobJoergensen\LaravelPaper\PaperModel;
+use JacobJoergensen\LaravelPaper\Relations\BelongsToPaper;
+use JacobJoergensen\LaravelPaper\Relations\HasManyPaper;
+
+class Post extends PaperModel
+{
+    public function author(): BelongsToPaper
+    {
+        return $this->belongsToPaper(Author::class);
+    }
+}
+
+class Author extends PaperModel
+{
+    public function posts(): HasManyPaper
+    {
+        return $this->hasManyPaper(Post::class);
+    }
+}
+```
+
+Read a relation as a property, like any Eloquent relation:
+
+```php
+$post = Post::find('hello-world');
+$author = $post->author;
+
+$author = Author::find('jane-doe');
+$posts = $author->posts;
+```
+
+The first access loads the relation and keeps it on the model. Reading it again does not touch the
+files.
+
+<Callout label="note">
+    Give each relation method a return type. A method without one still works, but
+    [`paperRelations`](#listing-a-models-relations) does not list it.
+</Callout>
+
+## Relation objects
+
+Calling the method returns a `PaperRelation` instead of the results. Call `getResults()` on it to
+load them:
+
+```php
+$author = $post->author()->getResults(); // ?Author
+$posts = $author->posts()->getResults(); // PaperCollection
+```
+
+`query()` returns a query that only covers the related records. Chain constraints onto it:
+
+```php
+$author->posts()->query()->where('published', true)->latest('date')->get();
+$author->posts()->query()->count();
+```
+
+## Foreign keys
+
+Each side derives its own default. `belongsToPaper` reads a field on this record named after the
+related model, and `hasManyPaper` matches a field on the related records named after this one.
+Both are the snake-cased class basename with a `_slug` suffix:
+
+| Relationship                            | Field it reads               |
+| --------------------------------------- | ---------------------------- |
+| `belongsToPaper(Author::class)`         | `author_slug` on this record |
+| `hasManyPaper(Post::class)` on `Author` | `author_slug` on each post   |
+
+Pass a second argument to use a different one:
+
+```php
+$this->belongsToPaper(Author::class, 'written_by');
+```
+
+`belongsToPaper` returns `null` when the field is absent or the related file does not exist.
+
+## Many to many
+
+A record can list several slugs in one field. `belongsToManyPaper` reads that list.
+`hasManyPaperByList` finds the records that list this one:
+
+```markdown
+---
+title: Hello World
+tag_slugs:
+    - laravel
+    - php
+---
+```
+
+```php
+use JacobJoergensen\LaravelPaper\Relations\BelongsToManyPaper;
+use JacobJoergensen\LaravelPaper\Relations\HasManyPaperByList;
+
+class Post extends PaperModel
+{
+    public function tags(): BelongsToManyPaper
+    {
+        return $this->belongsToManyPaper(Tag::class);
+    }
+}
+
+class Tag extends PaperModel
+{
+    public function posts(): HasManyPaperByList
+    {
+        return $this->hasManyPaperByList(Post::class);
+    }
+}
+```
+
+Both default to the snake-cased class basename with a `_slugs` suffix:
+
+| Relationship                               | Field it reads             |
+| ------------------------------------------ | -------------------------- |
+| `belongsToManyPaper(Tag::class)`           | `tag_slugs` on this record |
+| `hasManyPaperByList(Post::class)` on `Tag` | `tag_slugs` on each post   |
+
+`belongsToManyPaper` returns the records in the order the list names them. A duplicate slug counts
+once. A slug without a file is skipped.
+
+For `belongsToManyPaper` the field has to be a plain list of slugs. A single slug, a mapping or a
+field cast to a collection throws `InvalidSlugException`. A missing field is an empty list.
+
+## Eager loading
+
+Reading a relation in a loop reads the related directory once per record. Load it for the whole
+result up front instead:
+
+```php
+$posts = Post::with('author')->get();
+
+foreach ($posts as $post) {
+    echo $post->author?->name;
+}
+```
+
+`with` takes several relations. Dot notation loads the relations of a relation:
+
+```php
+Post::with('author', 'tags')->get();
+Post::with('author.posts')->get();
+```
+
+Pass a closure to constrain what gets loaded:
+
+```php
+Author::with(['posts' => fn ($query) => $query->where('published', true)])->get();
+Author::with('posts', fn ($query) => $query->where('published', true))->get();
+```
+
+A constraint on a dotted relation applies to its last segment.
+
+<Callout label="note">
+    An eager load constraint cannot use `limit` or `offset` when it loads for more than one record. The limit would
+    apply across every parent at once. Paper throws `InvalidArgumentException` instead. Call `load` on each model to
+    limit per record.
+</Callout>
+
+Eager loads work with `get`, `first`, `find`, `findMany`, `sole`, the paginators, `lazy`, `chunk`
+and `each`.
+
+### Loading onto models you already have
+
+`load` eager loads onto a model or a collection that is already in memory. `loadMissing` skips the
+records that have the relation already:
+
+```php
+$post = Post::find('hello-world');
+$post->load('author');
+
+$posts = Post::all();
+$posts->loadMissing('author.posts');
+```
+
+`fresh` takes the relations to load with the reloaded record. `refresh` reloads the relations the
+model had:
+
+```php
+$post->fresh('author');
+$posts->fresh('author');
+```
+
+### Preventing lazy loading
+
+Laravel's `Model::preventLazyLoading()` applies to Paper models too. A record from a result with
+more than one row throws `LazyLoadingViolationException` when it lazy loads. A record you fetched
+on its own can still lazy load.
+
+```php
+use Illuminate\Database\Eloquent\Model;
+
+Model::preventLazyLoading(! app()->isProduction());
+```
+
+## Counting related records
+
+`withCount` adds a `{relation}_count` attribute without loading the relation:
+
+```php
+$authors = Author::withCount('posts')->get();
+
+$authors->first()->posts_count;
+```
+
+Name a count with `as` and constrain it with a closure:
+
+```php
+Author::withCount([
+    'posts as published_count' => fn ($query) => $query->where('published', true),
+])->get();
+```
+
+A count can be filtered and ordered like any other column:
+
+```php
+Author::withCount('posts')->where('posts_count', '>', 0)->orderByDesc('posts_count')->get();
+```
+
+`loadCount` adds the count to a model or a collection you already have:
+
+```php
+$author->loadCount('posts');
+```
+
+The count is never written to the file when the record is saved.
+
+## Querying relationship existence
+
+`has` keeps the records that have at least one related record. `doesntHave` keeps the ones that
+have none:
+
+```php
+Author::has('posts')->get();
+Author::doesntHave('posts')->get();
+Author::has('posts', '>=', 3)->get();
+```
+
+`whereHas` and `whereDoesntHave` take a closure that constrains the related records:
+
+```php
+Author::whereHas('posts', fn ($query) => $query->where('published', true))->get();
+Author::whereHas('posts', fn ($query) => $query->where('published', true), '>=', 2)->get();
+```
+
+`whereRelation` is a shorter form for a single condition:
+
+```php
+Post::whereRelation('author', 'name', 'Jane Doe')->get();
+Post::whereRelation('author', 'age', '>', 30)->get();
+```
+
+Each has an `or` counterpart: `orHas`, `orDoesntHave`, `orWhereHas`, `orWhereDoesntHave` and
+`orWhereRelation`.
+
+A dotted relation name like `posts.author` throws `InvalidArgumentException`. Nest a `whereHas`
+inside the closure instead. An unknown relation throws `BadMethodCallException` when the query is
+built.
+
+## Listing a model's relations
+
+`paperRelations` returns the relation object for each relation a model declares. The keys are the
+method names:
+
+```php
+$post->paperRelations(); // ['author' => BelongsToPaper, 'tags' => BelongsToManyPaper]
+```
+
+It reads the public methods whose return type is a `PaperRelation`.

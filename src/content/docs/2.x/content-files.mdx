@@ -5,7 +5,7 @@ group: Introduction
 order: 30
 ---
 
-import Callout from "../../components/docs/Callout.astro";
+import Callout from "../../../components/docs/Callout.astro";
 
 ## Markdown
 
@@ -33,10 +33,13 @@ The body is trimmed and stored as written. Paper does not render Markdown, so pa
 through `Str::markdown()` at the point of display.
 
 A file with no frontmatter is still a record, with a slug and a `content` attribute. Saving a
-record that has only content writes no frontmatter block. A `content` that is not a string throws
-on save.
+record that has only content writes no frontmatter block. A `content` that is an array or an object
+throws `FileSerializeException` on save.
 
 An unquoted `date: 2024-03-15` reads as the string `"2024-03-15"` and is written back the same way.
+
+Frontmatter has to be a mapping. A list or a plain value throws `FileParseException`. Multi-line
+strings in frontmatter are written back as `|-` literal blocks.
 
 ## JSON
 
@@ -105,9 +108,17 @@ $posts = Post::findMany(['hello-world', 'my-second-post']);
 
 Dotfiles are skipped. Slugs are case sensitive on every system, so `find('Hello-World')` does not
 match `hello-world.md`. To change a slug, rename the file, or set `slug` and
-[save](/docs/writing#changing-a-slug). A slug cannot contain `/`, `\`, `.` or `..`, since those
-would point outside the content directory. On Windows it also cannot contain `<`, `>`, `:`, `"`,
-`|`, `?`, `*` or a control character.
+[save](/docs/2.x/writing#changing-a-slug).
+
+A model with [`nested`](/docs/2.x/defining-models#reading-subdirectories) on its `#[ContentPath]`
+also reads subdirectories. The slug is then the path below the content directory, like
+`guides/installation`.
+
+A slug cannot contain `\` or a null byte. It cannot start or end with `/` or contain `//`. No part
+of it can start with a dot, so `..` cannot point outside the content directory. A `/` is only
+allowed when the model is nested. On Windows a slug also cannot contain `<`, `>`, `:`, `"`, `|`,
+`?`, `*` or a control character. No part of it can be a reserved name like `CON` or end in a dot
+or a space.
 
 ## URLs that differ from the filename
 
@@ -124,22 +135,29 @@ permalink: /blog/2024/hello-world
 Post::where('permalink', $path)->first();
 ```
 
-[Route model binding](/docs/route-model-binding) can resolve on that field directly.
+[Route model binding](/docs/2.x/route-model-binding) can resolve on that field directly.
 
 ## When a file cannot be read
 
 Malformed frontmatter, JSON or YAML raises `FileParseException`, and the message names the file
 that failed. Every Paper exception extends `PaperException`:
 
-| Exception                           | Raised when                                                       |
-| ----------------------------------- | ----------------------------------------------------------------- |
-| `ContentPathNotFoundException`      | The content directory does not exist                              |
-| `DuplicateSlugException`            | A new record's slug already has a file                            |
-| `FileParseException`                | A file is unreadable, or its frontmatter, JSON or YAML is invalid |
-| `FileSerializeException`            | A driver cannot write a value                                     |
-| `InvalidDriverException`            | `#[Driver]` names a driver that is not registered                 |
-| `InvalidSlugException`              | A slug is missing, or contains a character a slug cannot have     |
-| `UnsupportedDatabaseQueryException` | `newQuery`, `newModelQuery` or `on` is called on a Paper model    |
-| `UnsupportedRouteBindingException`  | Deprecated and will be removed in 2.0                             |
+| Exception                              | Raised when                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| `ContentPathNotFoundException`         | The content directory does not exist                                       |
+| `DuplicateSlugException`               | A new or renamed record's slug already has a file                          |
+| `FileParseException`                   | A file is unreadable, or its frontmatter, JSON or YAML is invalid          |
+| `FileSerializeException`               | A driver cannot write a value                                              |
+| `InvalidCollectionException`           | `#[CollectedBy]` names a class that does not extend `PaperCollection`      |
+| `InvalidDriverException`               | `#[Driver]` names a driver that is not registered                          |
+| `InvalidSlugException`                 | A slug is missing, or contains a character a slug cannot have              |
+| `ManifestCacheException`               | The cache store refuses the manifest. It is reported, not thrown           |
+| `StaleRecordException`                 | The file changed after the record was loaded                               |
+| `UnsupportedCollectionMethodException` | A collection method needs a database query, like `toQuery`                 |
+| `UnsupportedConcurrencyException`      | `paper.concurrency` is unknown, or `strict` meets storage that can't check |
+| `UnsupportedDatabaseQueryException`    | `newQuery`, `newModelQuery` or `on` is called on a Paper model             |
+| `UnsupportedScopeException`            | A global scope is an Eloquent `Scope` instead of a Closure or Paper scope  |
 
-To check every file before a query hits it, run [`paper:validate`](/docs/commands).
+`UnsupportedRouteBindingException` was deprecated in 1.x and is removed in 2.x.
+
+To check every file before a query hits it, run [`paper:validate`](/docs/2.x/commands).

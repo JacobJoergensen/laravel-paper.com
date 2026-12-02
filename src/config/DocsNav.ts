@@ -1,4 +1,5 @@
 import { getCollection } from "astro:content";
+import { splitDocsId } from "./Versions";
 
 export interface DocsNavItem {
     title: string;
@@ -30,16 +31,31 @@ const extraItems: Record<string, DocsNavItem[]> = {
     ],
 };
 
-export async function getDocsNav(): Promise<DocsNavGroup[]> {
+export async function getDocsSlugs(version: string): Promise<string[]> {
+    const entries = await getCollection("docs");
+
+    return entries
+        .map((entry) => splitDocsId(entry.id))
+        .filter((id) => id.version === version)
+        .map((id) => id.slug);
+}
+
+export async function getDocsNav(version: string): Promise<DocsNavGroup[]> {
     const entries = await getCollection("docs");
     const sorted = entries.toSorted((a, b) => a.data.order - b.data.order);
 
     const groups = new Map<string, DocsNavItem[]>();
 
     for (const entry of sorted) {
+        const id = splitDocsId(entry.id);
+
+        if (id.version !== version) {
+            continue;
+        }
+
         const items = groups.get(entry.data.group) ?? [];
 
-        items.push({ title: entry.data.title, slug: entry.id });
+        items.push({ title: entry.data.title, slug: id.slug });
         groups.set(entry.data.group, items);
     }
 

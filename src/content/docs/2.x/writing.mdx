@@ -1,0 +1,184 @@
+---
+title: Writing
+description: Saving a model writes a file, deleting one removes it, and events fire along the way.
+group: Usage
+order: 50
+---
+
+import Callout from "../../../components/docs/Callout.astro";
+
+```php
+$post = new Post();
+$post->slug = 'hello-world';
+$post->title = 'Hello World';
+$post->content = 'My first post.';
+$post->save();
+
+$post->title = 'Updated title';
+$post->save();
+
+$post->delete();
+```
+
+Attributes other than `slug` become frontmatter. `content` becomes the Markdown body. The slug is
+the filename, so it is never written into the file itself.
+
+If the driver cannot encode a value, like invalid UTF-8 in a JSON file, `save` raises
+`FileSerializeException` and writes nothing.
+
+## Creating from an array
+
+```php
+Post::create([
+    'slug' => 'hello-world',
+    'title' => 'Hello World',
+]);
+
+Post::firstOrCreate(
+    ['slug' => 'hello-world'],
+    ['title' => 'Hello World'],
+);
+
+Post::firstOrNew(
+    ['slug' => 'hello-world'],
+    ['title' => 'Hello World'],
+);
+
+Post::updateOrCreate(
+    ['slug' => 'hello-world'],
+    ['title' => 'Updated title'],
+);
+```
+
+<Callout label="slug">
+    `create` requires a `slug` and does not derive one from another field. If your source data has no slug, generate one
+    yourself with `Str::slug($title)`. Creating without one raises `InvalidSlugException`.
+</Callout>
+
+Creating a record on a slug that already has a file raises `DuplicateSlugException` instead of
+overwriting it. Any of the driver's extensions counts, so `hello-world.markdown` blocks a new
+`hello-world`.
+
+## Changing a slug
+
+```php
+$post = Post::find('hello-world');
+$post->slug = 'hello-flat-files';
+$post->save();
+```
+
+Saving moves the file to the new slug and keeps its extension, so `hello-world.markdown` becomes
+`hello-flat-files.markdown`. If another record already holds the new slug, `save` raises
+`DuplicateSlugException` and changes nothing.
+
+## Bulk updates
+
+`update` on a query sets values across every matching record:
+
+```php
+Post::where('draft', true)->update(['published' => true]);
+```
+
+Each matching file is written in turn, so model events fire per record and `$fillable` does not
+apply. A failure part way through leaves the earlier writes applied.
+
+## Incrementing and decrementing
+
+```php
+$post->increment('views');
+$post->increment('views', 5);
+$post->decrement('stock', 2, ['restocked' => false]);
+
+$post->incrementEach(['views' => 1, 'shares' => 2]);
+$post->decrementEach(['stock' => 1]);
+```
+
+Each call writes the file once. The array after the amount sets other attributes in the same write.
+Any other unsaved change on the model stays in memory and is not written.
+
+A missing column counts as `0`. A stored value that is not a number throws `InvalidArgumentException`.
+So does an amount that is not a number. On a model that was never saved, the call writes nothing and
+returns `false`.
+
+The model versions fire `updating` and `updated` but not `saving` and `saved`. Each has a
+`Quietly` variant that fires no events:
+
+```php
+$post->incrementQuietly('views');
+$post->decrementEachQuietly(['stock' => 1]);
+```
+
+The same four methods work on a query. They write each matching record and return how many they
+wrote:
+
+```php
+Post::where('featured', true)->increment('order');
+```
+
+Like a bulk `update`, it writes one file at a time and is not atomic. Use it for small counters, not
+for page views.
+
+## Optimistic concurrency
+
+A record remembers the version of the file it was loaded from. `save` and `delete` check that the
+file still holds that version before they write. If another process changed the file in between,
+they throw `StaleRecordException` and write nothing. They also throw it when the file was removed.
+
+```php
+use JacobJoergensen\LaravelPaper\Exceptions\StaleRecordException;
+
+try {
+    $post->save();
+} catch (StaleRecordException) {
+    $post->refresh();
+}
+```
+
+After a successful write the record holds the new version and can save again. `refresh` also loads
+the current version, so a stale record can save after it.
+
+A record that was not loaded through a query has no version to check. Saving one with `exists`
+set by hand throws `StaleRecordException`. A new record or a `replicate` copy is created, not
+replaced, so it has nothing to check.
+
+The `paper.concurrency` option picks the policy. See [Configuration](/docs/2.x/configuration).
+
+| Policy        | Behaviour                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `best_effort` | The default. Checks the version on any storage and accepts a small gap.                       |
+| `strict`      | Throws `UnsupportedConcurrencyException` for storage that cannot check and write in one step. |
+| `off`         | Skips the check. The last write wins.                                                         |
+
+See [Conditional writes](/docs/2.x/storage#conditional-writes) for which storage checks and writes
+in one step.
+
+## Events
+
+`save` and `delete` fire the usual model events. To write without them:
+
+```php
+$post->saveQuietly();
+$post->deleteQuietly();
+```
+
+`retrieved` fires for each record a query returns. It is skipped by `count`, `exists`, `pluck`,
+`countBy`, and by bulk `update` and `delete`.
+
+`getFilePath` returns the full path of the file a record lives in. `save` and `delete` write to
+that path, so a record stored as `hello-world.markdown` stays in that file. It still works in a `deleted`
+listener, after the file is gone:
+
+```php
+Post::deleted(function (Post $post) {
+    Log::info('Removed '.$post->getFilePath());
+});
+```
+
+## Reloading from disk
+
+```php
+$fresh = $post->fresh(); // a new instance
+$post->refresh();        // updates this one in place
+```
+
+Both skip global scopes, so a record that no longer matches one still reloads.

@@ -1,0 +1,228 @@
+---
+title: Upgrade guide
+description: Upgrading an app from Laravel Paper 1.x to 2.x, with every breaking change and what to do about it.
+group: Introduction
+order: 12
+---
+
+## Updating dependencies
+
+**Likelihood of impact: High**
+
+Update the constraint in `composer.json`:
+
+```json
+"jacobjoergensen/laravel-paper": "^2.0@alpha"
+```
+
+Then run `composer update jacobjoergensen/laravel-paper`. The requirements stay the same as 1.x:
+PHP 8.4+ and Laravel 12.3+ or 13.
+
+The alpha can still change. Pin the exact alpha version if you try it in production.
+
+After the update, publish the new config file if you want to change its defaults:
+
+```bash
+php artisan vendor:publish --tag=paper-config
+```
+
+## High impact changes
+
+### Models implement PaperModel
+
+**Likelihood of impact: High**
+
+A Paper model must now implement the `PaperModel` interface. The shortest way is to extend the new
+base class instead of `Model`:
+
+```php
+// 1.x
+use Illuminate\Database\Eloquent\Model;
+use JacobJoergensen\LaravelPaper\Paper;
+
+class Post extends Model
+{
+    use Paper;
+}
+
+// 2.x
+use JacobJoergensen\LaravelPaper\PaperModel;
+
+class Post extends PaperModel
+{
+}
+```
+
+If a model must extend another class, keep the trait and add the interface:
+
+```php
+use JacobJoergensen\LaravelPaper\Contracts\PaperModel;
+use JacobJoergensen\LaravelPaper\Paper;
+
+class Post extends Model implements PaperModel
+{
+    use Paper;
+}
+```
+
+Without the interface, the Artisan commands skip the model. Bulk `update` and `delete` fail too.
+
+### Relationships return a relation object
+
+**Likelihood of impact: High**
+
+`belongsToPaper` and `hasManyPaper` now return a `PaperRelation` instead of a model or a
+collection. Read the relation as a property instead, or call `getResults()`:
+
+```php
+// 1.x
+$author = $post->author();
+$posts = $author->posts();
+
+// 2.x
+$author = $post->author;
+$posts = $author->posts;
+
+$author = $post->author()->getResults();
+```
+
+A relation can now be eager loaded with `with`. The 1.x tip to group the other side by hand is no
+longer needed. See [Relationships](/docs/2.x/relationships).
+
+## Medium impact changes
+
+### The manifest no longer watches files outside local
+
+**Likelihood of impact: Medium**
+
+Paper now keeps a manifest of every record in the cache. The new `paper.watch` option decides if
+each request lists the content directory to pick up changed files. By default it is on in the
+`local` environment and off everywhere else.
+
+Writes through the app update the manifest themselves. A file you change on the server some other
+way does not show up until you run `php artisan paper:refresh`. A deploy that runs
+`php artisan optimize` warms the manifest for you. To pick up changed files on every request like
+1.x, set `PAPER_WATCH=true`. See [Configuration](/docs/2.x/configuration).
+
+### Writes check for changes since load
+
+**Likelihood of impact: Medium**
+
+`save` and `delete` now throw `StaleRecordException` when the file changed after the record was
+loaded. A record you build by hand and mark with `exists = true` has no version to check, so it
+throws too. Load it through a query instead. Set `PAPER_CONCURRENCY=off` to write without the check.
+See [Optimistic concurrency](/docs/2.x/writing#optimistic-concurrency).
+
+### Stricter query input
+
+**Likelihood of impact: Medium**
+
+Several query methods now throw on input that used to match nothing or pass silently. Most throw
+`InvalidArgumentException`. An array passed to `where` or `whereContains` throws a `TypeError`.
+
+- `where`, `whereContains` and the date methods throw on an array value. Use `whereIn` to match any
+  of several values.
+- The same methods throw on `null` with a comparison operator like `>`. Use `whereNull` or
+  `whereNotNull`.
+- `orderBy` throws on a direction other than `asc` or `desc`.
+- `limit` and `offset` throw on a negative number.
+- `chunk`, `paginate` and `simplePaginate` throw on a size or page below 1.
+- `whereBetween` throws unless it gets exactly two values.
+
+### Custom drivers
+
+**Likelihood of impact: Medium**
+
+`DriverContract` now requires `bodyColumn()` and `body()`. A data-only format returns `null` from
+both.
+
+`parse` now receives the file contents instead of a path:
+
+```php
+// 1.x
+public function parse(string $filepath): array
+{
+    $contents = file_get_contents($filepath);
+    // ...
+}
+
+// 2.x
+public function parse(string $contents): array
+{
+    // ...
+}
+```
+
+`parse` must return only scalars, `null` and arrays. An object in the result throws
+`FileParseException`. Turn dates into strings first. See
+[Custom drivers](/docs/2.x/custom-drivers).
+
+## Low impact changes
+
+### Global scopes
+
+**Likelihood of impact: Low**
+
+`addGlobalScope` now throws `UnsupportedScopeException` for an Eloquent `Scope`. In 1.x it was
+ignored. Implement `ScopeContract` instead, or register a closure.
+
+`applyGlobalScopes` on `PaperQueryBuilder` is no longer public.
+
+### Closures in where
+
+**Likelihood of impact: Low**
+
+`where`, `orWhere` and `firstWhere` now group conditions only for a `Closure`, like Eloquent. An
+invokable object now throws a `TypeError`.
+
+### Custom collections
+
+**Likelihood of impact: Low**
+
+`PaperCollection` is the new default collection. A class named in `#[CollectedBy]` must extend it.
+Otherwise the model throws `InvalidCollectionException`.
+
+`toQuery`, `loadAggregate`, `loadMorph` and `loadMorphCount` on a `PaperCollection` throw
+`UnsupportedCollectionMethodException`. They need a database query.
+
+### find on a missing directory
+
+**Likelihood of impact: Low**
+
+`find` now throws `ContentPathNotFoundException` when the content directory does not exist. `where`
+already did.
+
+### fresh
+
+**Likelihood of impact: Low**
+
+`fresh` now eager loads the relations you pass it, like `$post->fresh('author')`.
+
+### Markdown frontmatter
+
+**Likelihood of impact: Low**
+
+Frontmatter that is not a mapping, like a plain list, now throws `FileParseException`. Run
+`php artisan paper:validate` to find such files. `save` now writes a multi-line string as a YAML
+literal block. A saved file can look different from before.
+
+### File paths
+
+**Likelihood of impact: Low**
+
+`save` and `delete` now use `getFilePath`. They no longer try every extension of the driver. A
+record loaded from `hello-world.markdown` is written back to that file.
+
+### Renaming onto a taken slug
+
+**Likelihood of impact: Low**
+
+When you change a record's slug to one another record already holds, `save` now throws
+`DuplicateSlugException`. In 1.x it returned `false`.
+
+### Removed UnsupportedRouteBindingException
+
+**Likelihood of impact: Low**
+
+The deprecated `UnsupportedRouteBindingException` was removed. Nothing throws it anymore. Remove
+any `catch` for it.

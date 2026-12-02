@@ -5,7 +5,7 @@ group: Usage
 order: 80
 ---
 
-import Callout from "../../components/docs/Callout.astro";
+import Callout from "../../../components/docs/Callout.astro";
 
 ```php
 $posts = Post::paginate(15);
@@ -18,11 +18,11 @@ Both return Laravel's paginators:
 {{ $posts->links() }}
 ```
 
-Pass `0` or a negative number as the page size to use the model's `$perPage`.
+A page size or page number below `1` throws `InvalidArgumentException`.
 
-With no `where` clause, and ordered by slug or not ordered at all, `paginate` reads only the files
-on the page it returns. A `where`, a random order, or ordering by a frontmatter field means every
-file has to be read to work out which records belong on the page.
+`paginate` builds models only for the records on the page it returns. A random order or a relation
+filter builds a model for every match first. So does a `where` or `orderBy` on `content` or on a
+column with a cast or accessor.
 
 Use `simplePaginate` when you do not need a total: it takes one record more than the page to know
 whether there is a next one, and never counts the directory.
@@ -34,6 +34,16 @@ held at once. `lazy` walks them one at a time:
 
 ```php
 foreach (Post::query()->lazy() as $post) {
+    // ...
+}
+```
+
+With an `orderBy`, `lazy` still builds every model first to sort them.
+
+Eager loads run per chunk of `1000` records. Pass a chunk size to group them differently:
+
+```php
+foreach (Post::with('author')->lazy(200) as $post) {
     // ...
 }
 ```
@@ -51,5 +61,7 @@ Post::each(function ($post) {
     // ...
 });
 ```
+
+A chunk size below `1` throws `InvalidArgumentException` in `lazy`, `chunk` and `each`.
 
 <Callout label="note">Return `false` from a `chunk` or `each` callback to stop early.</Callout>

@@ -1,0 +1,82 @@
+---
+title: Getting started
+description: Install Laravel Paper and point a model at a folder of Markdown, JSON or YAML files.
+group: Introduction
+order: 10
+---
+
+## Install
+
+```sh
+composer require jacobjoergensen/laravel-paper:^2.0@alpha
+```
+
+The service provider is discovered automatically. Paper works without a config file. To change
+its defaults, publish one:
+
+```sh
+php artisan vendor:publish --tag=paper-config
+```
+
+This writes `config/paper.php`. See [Configuration](/docs/2.x/configuration) for what it holds.
+
+## Add a content directory
+
+Content lives in your project, in a path relative to the application root:
+
+```
+content/posts/
+├── hello-world.md
+└── flat-file-blog.md
+```
+
+A post is frontmatter plus a body:
+
+```markdown
+---
+title: Hello World
+published: true
+date: "2024-03-15"
+tags: [laravel, markdown]
+---
+
+Your Markdown content goes here...
+```
+
+## Define the model
+
+```php
+use JacobJoergensen\LaravelPaper\Attributes\ContentPath;
+use JacobJoergensen\LaravelPaper\Attributes\Driver;
+use JacobJoergensen\LaravelPaper\PaperModel;
+
+#[Driver('markdown')]
+#[ContentPath('content/posts')]
+class Post extends PaperModel
+{
+}
+```
+
+The filename without its extension is the slug, and the slug is the primary key.
+
+## Query it
+
+```php
+$posts = Post::where('published', true)
+    ->orderBy('date', 'desc')
+    ->get();
+
+$post = Post::find('hello-world');
+```
+
+Render it in Blade:
+
+```blade
+@foreach ($posts as $post)
+    <article>
+        <h2>{{ $post->title }}</h2>
+        <time>{{ $post->date }}</time>
+        <div>{!! Str::markdown($post->content) !!}</div>
+    </article>
+@endforeach
+```

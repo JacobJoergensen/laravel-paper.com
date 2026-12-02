@@ -5,7 +5,7 @@ group: Introduction
 order: 20
 ---
 
-import Callout from "../../components/docs/Callout.astro";
+import Callout from "../../../components/docs/Callout.astro";
 
 ```php
 use Illuminate\Database\Eloquent\Model;
@@ -24,7 +24,7 @@ class Post extends Model
 ## The attributes
 
 `#[Driver]` names the format. Markdown, JSON and YAML ship with the package, and
-[custom drivers](/docs/custom-drivers) add more.
+[custom drivers](/docs/1.x/custom-drivers) add more.
 
 | Driver     | Extensions         |
 | ---------- | ------------------ |
@@ -112,16 +112,18 @@ Everything that does not depend on a connection:
 
 - Casts, accessors, mutators and `$fillable`
 - Query scopes, including methods marked with Laravel's `#[Scope]` attribute
-- [Global scopes](/docs/querying#global-scopes), including `#[ScopedBy]`
+- [Global scopes](/docs/1.x/querying#global-scopes), including `#[ScopedBy]`
 - `#[CollectedBy]` for a custom collection class
 - Model events, including `retrieved` when a query builds a record
 - Model factories
-- [Route model binding](/docs/route-model-binding)
+- [Route model binding](/docs/1.x/route-model-binding)
 
 `newQuery`, `newModelQuery` and `on` would return a database builder, so they raise
 `UnsupportedDatabaseQueryException`. Use `Post::query()` instead.
 
-<Callout label="note">Timestamps are off unless you add `#[Timestamps]`. See [Timestamps](/docs/timestamps).</Callout>
+<Callout label="note">
+    Timestamps are off unless you add `#[Timestamps]`. See [Timestamps](/docs/1.x/timestamps).
+</Callout>
 
 ## Casts
 

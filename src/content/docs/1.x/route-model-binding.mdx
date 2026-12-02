@@ -13,7 +13,7 @@ Route::get('/posts/{post}', function (Post $post) {
 
 `/posts/hello-world` loads `content/posts/hello-world.md`, and a missing file gives a 404.
 
-[Global scopes](/docs/querying#global-scopes) apply here too, so a record they filter out also
+[Global scopes](/docs/1.x/querying#global-scopes) apply here too, so a record they filter out also
 gives a 404.
 
 ## Binding on another field
@@ -42,7 +42,7 @@ class Post extends Model
 
 ## Scoped bindings
 
-A child route parameter can be scoped to its parent through a [relationship](/docs/relationships):
+A child route parameter can be scoped to its parent through a [relationship](/docs/1.x/relationships):
 
 ```php
 Route::get('/authors/{author}/posts/{post}', function (Author $author, Post $post) {

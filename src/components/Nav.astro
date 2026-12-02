@@ -6,24 +6,27 @@ import GitHubIcon from "./icons/GitHubIcon.astro";
 import MenuIcon from "./icons/MenuIcon.astro";
 import MoonIcon from "./icons/MoonIcon.astro";
 import SunIcon from "./icons/SunIcon.astro";
+import VersionSelect from "./docs/VersionSelect.astro";
 import { getDocsNav } from "../config/DocsNav";
+import { defaultVersion, docsUrl } from "../config/Versions";
 
 interface Props {
     section?: "docs" | "changelog";
+    version?: string;
     currentId?: string;
 }
 
-const { section, currentId } = Astro.props;
+const { section, version = defaultVersion, currentId = "getting-started" } = Astro.props;
 
 const links = [
-    { label: "Docs", href: "/docs/getting-started", key: "docs" },
+    { label: "Docs", href: docsUrl(defaultVersion, "getting-started"), key: "docs" },
 ];
 
 const repoUrl = "https://github.com/jacobjoergensen/laravel-paper";
 
 const MENU_ID = "mobile-menu";
 
-const docsNav = section ? await getDocsNav() : [];
+const docsNav = section ? await getDocsNav(version) : [];
 ---
 
 <nav class="sticky top-0 z-40 flex h-(--nav-height) items-center justify-between gap-6 border-b border-hairline bg-nav px-(--gutter) backdrop-blur-md">
@@ -65,7 +68,7 @@ const docsNav = section ? await getDocsNav() : [];
         </div>
 
         <div class="flex items-center gap-2">
-            <Search />
+            <Search version={version} />
 
             <button
                 type="button"
@@ -124,6 +127,8 @@ const docsNav = section ? await getDocsNav() : [];
         {
             section && (
                 <div class="mt-6 border-t border-hairline pt-6">
+                    <VersionSelect version={version} currentId={currentId} class="mb-6" />
+
                     {docsNav.map((g) => (
                         <div class="mb-5.5 last:mb-0">
                             <div class="mb-2.5 font-mono text-[10.5px] uppercase tracking-widest text-ink-faint">
@@ -132,7 +137,7 @@ const docsNav = section ? await getDocsNav() : [];
                             <div class="flex flex-col gap-px">
                                 {g.items.map((it) => (
                                     <a
-                                        href={it.slug ? `/docs/${it.slug}` : (it.href ?? "#")}
+                                        href={it.slug ? docsUrl(version, it.slug) : (it.href ?? "#")}
                                         class:list={[
                                             "rounded-md border-l-2 border-l-transparent px-2.5 py-2 text-[14px] no-underline transition hover:text-ink",
                                             it.slug === currentId

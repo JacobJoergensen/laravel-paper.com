@@ -1,0 +1,107 @@
+---
+title: Custom drivers
+description: Markdown, JSON and YAML ship with Paper. Any other format is a class that turns file contents into an array, and an array back into a file.
+group: Reference
+order: 110
+---
+
+## Implement the contract
+
+```php
+use JacobJoergensen\LaravelPaper\Contracts\DriverContract;
+
+final class TomlDriver implements DriverContract
+{
+    public function extensions(): array
+    {
+        return ['toml'];
+    }
+
+    public function bodyColumn(): ?string
+    {
+        return null;
+    }
+
+    public function body(string $contents): ?string
+    {
+        return null;
+    }
+
+    public function parse(string $contents): array
+    {
+        // return the file's data as an array
+    }
+
+    public function serialize(array $data): string
+    {
+        // return the file contents to write
+    }
+}
+```
+
+`extensions` is ordered. New records are written with the first one. When one slug exists under
+two of them, the first in the list wins, so put the canonical extension first.
+
+`parse` receives the contents of the file, not its path. Paper reads the file through the model's
+storage, so the same driver works on a local directory and on any [disk](/docs/2.x/storage#disks).
+Return only scalars, `null` and arrays. Turn dates and other objects into strings first. An object
+in the result raises `FileParseException`. Throw `FileParseException` yourself for contents it
+cannot parse.
+
+`serialize` receives the attributes and returns the file's contents. The `slug` key is the
+filename, so leave it out of what you write. Throw `FileSerializeException` for a value it cannot
+write.
+
+## A body column
+
+A format with a body, like Markdown, names the attribute that holds it. The body can be large, so
+Paper keeps it out of the manifest. It reads the body from the file the first time the attribute
+is used.
+
+```php
+public function bodyColumn(): ?string
+{
+    return 'content';
+}
+
+public function body(string $contents): ?string
+{
+    // return only the body part of the file
+}
+```
+
+`bodyColumn` is the attribute name. `parse` still returns the body under that key. `body` receives
+the file contents and returns only the body.
+
+A data-only format like JSON or YAML returns `null` from both.
+
+## Register it
+
+In a service provider:
+
+```php
+use JacobJoergensen\LaravelPaper\Drivers\DriverRegistry;
+
+public function boot(): void
+{
+    app(DriverRegistry::class)->register('toml', TomlDriver::class);
+}
+```
+
+The driver is resolved from the container, so constructor dependencies are injected. Registering a
+name that already exists replaces it, which is how you swap out the built-in Markdown, JSON or
+YAML driver.
+
+## Use it
+
+```php
+use JacobJoergensen\LaravelPaper\PaperModel;
+
+#[Driver('toml')]
+#[ContentPath('content/settings')]
+class Setting extends PaperModel
+{
+}
+```
+
+A `#[Driver]` name with no registration raises `InvalidDriverException` on the first query.

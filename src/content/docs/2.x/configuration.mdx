@@ -1,0 +1,80 @@
+---
+title: Configuration
+description: Choose the manifest cache store, the file watcher and the write concurrency policy.
+group: Introduction
+order: 35
+---
+
+import Callout from "../../../components/docs/Callout.astro";
+
+Paper works without a config file. To change its defaults, publish `config/paper.php`:
+
+```sh
+php artisan vendor:publish --tag=paper-config
+```
+
+Every option also reads an environment variable. Often you don't need to publish the file.
+
+| Option        | Environment variable | Default       |
+| ------------- | -------------------- | ------------- |
+| `cache_store` | `PAPER_CACHE_STORE`  | `null`        |
+| `watch`       | `PAPER_WATCH`        | `auto`        |
+| `concurrency` | `PAPER_CONCURRENCY`  | `best_effort` |
+| `lock_ttl`    | `PAPER_LOCK_TTL`     | `60`          |
+| `lock_wait`   | `PAPER_LOCK_WAIT`    | `10`          |
+
+## The manifest
+
+Paper keeps a manifest of every content file in the cache. A query reads the manifest instead of
+parsing each file again.
+
+## Cache store
+
+`cache_store` is the cache store that holds the manifest. `null` uses the default store.
+
+```dotenv
+PAPER_CACHE_STORE=paper
+```
+
+`cache:clear` wipes the default store and the manifest with it. Point Paper at a store that
+`cache:clear` does not touch.
+
+Pick a store that supports locks, like `redis`, `database` or `file`. The manifest grows by about
+0.35 MB per 1,000 files. Avoid `memcached` and `dynamodb`. They cap the size of one value.
+When a store refuses the manifest, Paper reports a `ManifestCacheException` and rebuilds it from
+the files on every request.
+
+## File watcher
+
+`watch` decides whether each request or job lists the content directory once. The listing picks up
+files changed outside the app, like a file you edit by hand.
+
+| Value   | Behaviour                                                            |
+| ------- | -------------------------------------------------------------------- |
+| `auto`  | Watches in the `local` environment and trusts the manifest elsewhere |
+| `true`  | Always watches                                                       |
+| `false` | Never watches                                                        |
+
+With the watcher off, a warm query is a pure cache read. Writes through your models still keep the
+manifest current. Files changed on disk show up after
+[`paper:refresh`](/docs/2.x/commands).
+
+<Callout label="deploys">
+    With the watcher off, run `php artisan optimize` or `paper:refresh` after each deploy. `optimize` runs `paper:warm`.
+</Callout>
+
+## Concurrency
+
+`concurrency` decides what a save or delete does when the file changed after the record was
+loaded. It takes `strict`, `best_effort` or `off`. See
+[Optimistic concurrency](/docs/2.x/writing#optimistic-concurrency) for what each one does.
+
+An unknown value throws `UnsupportedConcurrencyException`.
+
+## Rebuild lock
+
+When the manifest is cold, one process rebuilds it while the others wait. `lock_ttl` is how long
+that process may hold the lock. `lock_wait` is how long the others wait before they build it
+themselves. Both are in seconds.
+
+The lock needs a cache store that supports locks. Without one, every process rebuilds on its own.

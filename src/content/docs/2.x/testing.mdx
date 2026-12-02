@@ -1,0 +1,73 @@
+---
+title: Testing
+description: Define content inline in a test with PaperFake, without writing files to disk.
+group: Usage
+order: 85
+---
+
+import Callout from "../../../components/docs/Callout.astro";
+
+`PaperFake` swaps a model's storage for an in-memory one. Each key is a slug and each value holds
+the record's attributes:
+
+```php
+use App\Models\Post;
+use JacobJoergensen\LaravelPaper\Testing\PaperFake;
+
+it('lists published posts', function () {
+    PaperFake::fake(Post::class, [
+        'hello-world' => ['title' => 'Hello World', 'published' => true],
+        'draft' => ['title' => 'Draft', 'published' => false],
+    ]);
+
+    expect(Post::where('published', true)->pluck('slug')->all())
+        ->toBe(['hello-world']);
+});
+```
+
+Every query on that model then reads the fake. Nothing touches the content directory. A fake
+covers one model, so fake each related model a test needs as well.
+
+## Reset between tests
+
+Add the `RefreshesPaperFakes` trait to your base test case:
+
+```php
+use JacobJoergensen\LaravelPaper\Testing\RefreshesPaperFakes;
+
+abstract class TestCase extends BaseTestCase
+{
+    use RefreshesPaperFakes;
+}
+```
+
+It removes every fake after each test, so one test never sees another's content. To remove them
+yourself, call `PaperFake::reset()`.
+
+## What the fake does
+
+Seeded attributes go through the model's casts, the same way `save` stores them. An enum or an
+array cast reads back as it would from a real file. For a Markdown model, put the body under
+`content`.
+
+`save` and `delete` work against the fake:
+
+```php
+PaperFake::fake(Post::class, ['hello-world' => ['title' => 'Hello World']]);
+
+Post::create(['slug' => 'second-post', 'title' => 'Second']);
+Post::find('hello-world')->delete();
+
+expect(Post::pluck('slug')->all())->toBe(['second-post']);
+```
+
+Each seeded record gets a fixed modification time. The first one is `PaperFake::BASE_MTIME` and
+each next one is a second later. A `#[Timestamps]` model gets a reproducible `updated_at` this way.
+
+A slug that `save` would reject is rejected here too. That includes `../escape`, or `guide/intro`
+on a model without `nested`. Faking again for the same model replaces the earlier fake.
+
+<Callout label="note">
+    `PaperFake::fake` returns the in-memory adapter. Most tests can ignore it. Its `seed` method adds a raw file. Use it
+    to test how a model reads a malformed one.
+</Callout>

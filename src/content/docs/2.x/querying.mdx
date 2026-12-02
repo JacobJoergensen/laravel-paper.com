@@ -5,7 +5,7 @@ group: Usage
 order: 40
 ---
 
-import Callout from "../../components/docs/Callout.astro";
+import Callout from "../../../components/docs/Callout.astro";
 
 ```php
 $posts = Post::where('published', true)
@@ -16,6 +16,9 @@ $posts = Post::where('published', true)
 
 Frontmatter keys are the columns. A record whose file is missing the key does not match a
 comparison against it.
+
+A query on a model whose content directory does not exist throws `ContentPathNotFoundException`.
+That includes `find`.
 
 ## Finding one record
 
@@ -71,11 +74,19 @@ single character. Pass `true` as the third argument to `whereLike` for a case-se
 
 Operators are case insensitive, so `LIKE` works the same as `like`.
 
+Bad input throws when the query is built. An unknown operator throws `InvalidArgumentException`.
+So does a `whereBetween` range without exactly two bounds. An array value in `where`,
+`whereContains` or a date method throws instead of matching nothing. Use `whereIn` to match one of
+several values.
+
 A regex pattern is passed to `preg_match` as is, so it needs its own delimiters. An invalid pattern
 throws `InvalidArgumentException` when the query is built, not when it runs.
 
 `whereColumn` needs both fields to be read the same way. Comparing a cast field to one without a
 cast throws `InvalidArgumentException`, since the two values would no longer be alike.
+
+To filter on related records, use `has`, `whereHas` and `whereRelation`. See
+[Querying relationship existence](/docs/2.x/relationships#querying-relationship-existence).
 
 ## Several conditions at once
 
@@ -128,7 +139,7 @@ be parsed does not match.
 
 ## Grouping and precedence
 
-`and` binds tighter than `or`, the way it does in SQL. Pass a closure to group a set of
+`and` binds tighter than `or`, the way it does in SQL. Pass a `Closure` to group a set of
 constraints:
 
 ```php
@@ -143,8 +154,12 @@ Post::where('published', true)
 Comparing a column to `null` checks for null rather than matching nothing:
 
 ```php
-Post::where('reviewed_at', null)->get(); // same as whereNull('reviewed_at')
+Post::where('reviewed_at', null)->get();       // same as whereNull('reviewed_at')
+Post::where('reviewed_at', '!=', null)->get(); // same as whereNotNull('reviewed_at')
 ```
+
+Any other operator with `null` throws `InvalidArgumentException`. So `where('views', '>', null)`
+throws instead of matching nothing.
 
 ## Ordering and limits
 
@@ -160,6 +175,9 @@ Post::limit(10)->offset(20)->get(); // take() and skip() are aliases
 
 Multiple `orderBy` calls behave like SQL: the first column is primary, the rest are tiebreakers. A
 query with no order comes back in a stable slug order.
+
+A direction other than `asc` or `desc` throws `InvalidArgumentException`. So does a negative
+`limit` or `offset`.
 
 ## Conditional constraints
 
@@ -209,10 +227,8 @@ Scopes work as they do on any model, including methods marked with Laravel's `#[
 ```php
 use Illuminate\Database\Eloquent\Attributes\Scope;
 
-class Post extends Model
+class Post extends PaperModel
 {
-    use Paper;
-
     #[Scope]
     protected function published($query)
     {
@@ -252,15 +268,16 @@ class PublishedScope implements ScopeContract
 }
 ```
 
+An Eloquent `Scope` throws `UnsupportedScopeException`.
+
 Add it with `addGlobalScope(new PublishedScope)`, or with Laravel's `#[ScopedBy]` attribute:
 
 ```php
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 
 #[ScopedBy(PublishedScope::class)]
-class Post extends Model
+class Post extends PaperModel
 {
-    use Paper;
 }
 ```
 
@@ -277,5 +294,5 @@ Eloquent does.
 
 <Callout label="note">
     `get` builds a model for every match at once. For a directory with thousands of files, walk it with `lazy`, `chunk`
-    or `each` instead. See [Pagination and large sets](/docs/pagination).
+    or `each` instead. See [Pagination and large sets](/docs/2.x/pagination).
 </Callout>

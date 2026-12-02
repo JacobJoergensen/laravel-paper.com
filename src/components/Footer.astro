@@ -1,5 +1,6 @@
 ---
 import Logo from "./Logo.astro";
+import { defaultVersion, docsUrl } from "../config/Versions";
 
 const authorUrl = "https://github.com/jacobjoergensen";
 const repoUrl = "https://github.com/jacobjoergensen/laravel-paper";
@@ -9,19 +10,19 @@ const columns = [
     {
         heading: "Docs",
         links: [
-            { label: "Getting started", href: "/docs/getting-started" },
-            { label: "Defining models", href: "/docs/defining-models" },
-            { label: "Querying", href: "/docs/querying" },
-            { label: "Writing", href: "/docs/writing" },
+            { label: "Getting started", href: docsUrl(defaultVersion, "getting-started") },
+            { label: "Defining models", href: docsUrl(defaultVersion, "defining-models") },
+            { label: "Querying", href: docsUrl(defaultVersion, "querying") },
+            { label: "Writing", href: docsUrl(defaultVersion, "writing") },
         ],
     },
     {
         heading: "Reference",
         links: [
-            { label: "Relationships", href: "/docs/relationships" },
-            { label: "Validation", href: "/docs/validation" },
-            { label: "Custom drivers", href: "/docs/custom-drivers" },
-            { label: "Changelog", href: "/docs/changelog" },
+            { label: "Relationships", href: docsUrl(defaultVersion, "relationships") },
+            { label: "Validation", href: docsUrl(defaultVersion, "validation") },
+            { label: "Custom drivers", href: docsUrl(defaultVersion, "custom-drivers") },
+            { label: "Changelog", href: docsUrl(defaultVersion, "changelog") },
         ],
     },
     {

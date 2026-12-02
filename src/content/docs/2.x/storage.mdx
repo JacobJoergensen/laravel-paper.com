@@ -1,0 +1,105 @@
+---
+title: Storage and disks
+description: Read a model from a local directory or from any Laravel filesystem disk.
+group: Reference
+order: 105
+---
+
+import Callout from "../../../components/docs/Callout.astro";
+
+## Local directories
+
+Without `#[Disk]`, a model reads its `#[ContentPath]` from the local filesystem. This is the
+`LocalAdapter`.
+
+It writes to a temporary file first and then renames it into place. A reader never sees a
+half-written file. Each write also takes a lock on the record. The lock files live in
+`storage/framework/cache/paper`.
+
+## Disks
+
+`#[Disk]` reads a model from a Laravel filesystem disk. This is the `DiskAdapter`:
+
+```php
+use JacobJoergensen\LaravelPaper\Attributes\ContentPath;
+use JacobJoergensen\LaravelPaper\Attributes\Disk;
+use JacobJoergensen\LaravelPaper\Attributes\Driver;
+use JacobJoergensen\LaravelPaper\PaperModel;
+
+#[Driver('markdown')]
+#[ContentPath('articles')]
+#[Disk('content')]
+class Article extends PaperModel
+{
+}
+```
+
+The name is a disk from `config/filesystems.php`. The content path is relative to the disk root,
+not to the application root. `getFilePath` returns that disk path too:
+
+```php
+$article = Article::find('first');
+
+$article->getFilePath(); // "articles/first.md"
+```
+
+Queries, writes, relations and `nested` work the same on a disk. A model that extends another
+inherits its `#[Disk]`.
+
+<Callout label="testing">
+    A disk model works with `Storage::fake()`. Fake the disk in a test and the model reads and writes the fake.
+</Callout>
+
+## The adapter contract
+
+Both adapters implement `StorageAdapterContract`. It reads, writes, deletes and lists files, and
+reports when each file last changed.
+
+```php
+interface StorageAdapterContract
+{
+    public function read(string $path): ?string;
+
+    public function write(string $path, string $contents): bool;
+
+    public function delete(string $path): bool;
+
+    public function exists(string $path): bool;
+
+    public function lastModified(string $path): ?int;
+
+    public function cacheKey(string $path): string;
+
+    public function ensureDirectoryExists(string $path): void;
+
+    public function listing(string $directory, array $extensions, bool $nested = false): array;
+}
+```
+
+A model picks its adapter from `#[Disk]`. To store content somewhere else, register a Laravel disk
+for it and name that disk.
+
+## Conditional writes
+
+[Optimistic concurrency](/docs/2.x/writing#optimistic-concurrency) needs to check that a file is
+unchanged before it writes. Storage that implements `ConditionalWriteContract` does the check and
+the write in one step:
+
+```php
+interface ConditionalWriteContract
+{
+    public function readVersioned(string $path): ?array;
+
+    public function createIfMissing(string $path, string $contents, array $conflicts = []): ConditionalWriteResult;
+
+    public function replaceIf(string $path, string $contents, ?string $version): ConditionalWriteResult;
+
+    public function moveIf(string $from, string $to, string $contents, ?string $version, array $conflicts = []): ConditionalWriteResult;
+
+    public function deleteIf(string $path, ?string $version): ConditionalWriteResult;
+}
+```
+
+`LocalAdapter` implements it. `DiskAdapter` does not, since most disks cannot check and write in
+one step. On a disk, `strict` refuses every write with `UnsupportedConcurrencyException`.
+`best_effort` checks first and writes after, so two writes can still race in the gap.

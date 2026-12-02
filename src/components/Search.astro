@@ -1,10 +1,17 @@
 ---
 import SearchIcon from "./icons/SearchIcon.astro";
+import { defaultVersion } from "../config/Versions";
+
+interface Props {
+    version?: string;
+}
+
+const { version = defaultVersion } = Astro.props;
 
 const RESULTS_ID = "search-results";
 ---
 
-<docs-search class="contents">
+<docs-search class="contents" data-version={version}>
     <button
         type="button"
         class="flex h-7.75 cursor-pointer items-center gap-2 rounded-[7px] border border-hairline bg-transparent pl-2.5 pr-1.5 text-[13px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink max-[900px]:w-7.75 max-[900px]:justify-center max-[900px]:p-0"
@@ -35,7 +42,7 @@ const RESULTS_ID = "search-results";
                 aria-controls={RESULTS_ID}
                 aria-autocomplete="list"
                 aria-label="Search docs"
-                placeholder="Search the docs"
+                placeholder={`Search the ${version} docs`}
                 autocomplete="off"
                 spellcheck="false"
                 class="h-13 w-full border-0 bg-transparent text-[15px] text-ink outline-none! placeholder:text-ink-faint"
@@ -70,6 +77,7 @@ const RESULTS_ID = "search-results";
     interface Pagefind {
         debouncedSearch(
             query: string,
+            options: { filters: Record<string, string> },
         ): Promise<{ results: { data(): Promise<PagefindPage> }[] } | null>;
     }
 
@@ -161,7 +169,9 @@ const RESULTS_ID = "search-results";
                 return;
             }
 
-            const response = await pagefind.debouncedSearch(query);
+            const response = await pagefind.debouncedSearch(query, {
+                filters: { version: this.dataset.version ?? "" },
+            });
 
             if (response === null || query !== this.input.value) {
                 return;

@@ -3,7 +3,17 @@ import { defineConfig, fontProviders } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
+import { readdirSync } from "node:fs";
 import { codeBlock, shiki } from "./src/config/Code";
+import { defaultVersion, docsUrl, docsVersions } from "./src/config/Versions";
+
+const unversionedSlugs = readdirSync("./src/content/docs/1.x").map((file) => file.replace(/\.mdx?$/, ""));
+
+const docsRedirects = Object.fromEntries([
+    ["/docs", docsUrl(defaultVersion, "getting-started")],
+    ...docsVersions.map((v) => [`/docs/${v.id}`, docsUrl(v.id, "getting-started")]),
+    ...unversionedSlugs.map((slug) => [`/docs/${slug}`, docsUrl(defaultVersion, slug)]),
+]);
 
 export default defineConfig({
     site: "https://laravel-paper.com",
@@ -11,9 +21,7 @@ export default defineConfig({
     prefetch: {
         prefetchAll: true,
     },
-    redirects: {
-        "/docs": "/docs/getting-started",
-    },
+    redirects: docsRedirects,
     fonts: [
         {
             name: "Inter",

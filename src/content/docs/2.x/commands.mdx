@@ -1,0 +1,69 @@
+---
+title: Commands
+description: The Artisan commands that ship with Paper.
+group: Reference
+order: 120
+---
+
+## paper:validate
+
+Reads every content file and reports the ones that fail to load:
+
+```bash
+php artisan paper:validate
+php artisan paper:validate "App\Models\Post" "App\Models\Author"
+```
+
+Without arguments it checks every Paper model in `app/Models`. A Paper model is one that implements
+the `PaperModel` interface, which the `PaperModel` base class does. A model with no files shows
+`no content files found`.
+
+It also reports a file that shares its slug with another. Only the
+[first extension](/docs/2.x/custom-drivers#implement-the-contract) is read, so a query never sees the
+other file.
+
+The command exits with a non-zero code when a file fails. `--json` prints the failures as a list of
+`model`, `path` and `error`. The `path` is `null` when the whole model fails, like a missing
+content directory.
+
+## paper:warm
+
+Builds the manifest ahead of the first request:
+
+```bash
+php artisan paper:warm
+php artisan paper:warm "App\Models\Post"
+```
+
+The manifest is the cache of every record a model has. A cold manifest is built by the first query
+that needs it. Warming it during a deploy keeps that cost off a real request. The command prints
+how many records it warmed per model.
+
+## paper:clear
+
+Clears the manifest so the next query rebuilds it from the files:
+
+```bash
+php artisan paper:clear
+php artisan paper:clear "App\Models\Post"
+```
+
+## paper:refresh
+
+Clears the manifest and builds it again right away:
+
+```bash
+php artisan paper:refresh
+php artisan paper:refresh "App\Models\Post"
+```
+
+Run it after you edit files outside the app while [`paper.watch`](/docs/2.x/configuration#file-watcher) is off.
+Until then, queries keep serving the manifest they have.
+
+`paper:warm`, `paper:clear` and `paper:refresh` take the same model arguments as `paper:validate`.
+Without them they run for every Paper model in `app/Models`. A model that fails prints its error
+and the others still run. The command then exits with a non-zero code.
+
+## Optimize
+
+`php artisan optimize` runs `paper:warm`. `php artisan optimize:clear` runs `paper:clear`.

@@ -1,0 +1,57 @@
+---
+import { getDocsSlugs } from "../../config/DocsNav";
+import { docsUrl, docsVersions } from "../../config/Versions";
+import ChevronDownIcon from "../icons/ChevronDownIcon.astro";
+
+interface Props {
+    version: string;
+    currentId: string;
+    class?: string;
+}
+
+const { version, currentId, class: className } = Astro.props;
+
+const options = await Promise.all(
+    docsVersions.map(async (v) => {
+        const slugs = await getDocsSlugs(v.id);
+        const slug = slugs.includes(currentId) ? currentId : "getting-started";
+
+        return { ...v, href: docsUrl(v.id, slug) };
+    }),
+);
+---
+
+<version-select class:list={["relative block", className]}>
+    <select
+        aria-label="Documentation version"
+        class="h-8.5 w-full cursor-pointer appearance-none rounded-[7px] border border-hairline bg-canvas-raised pl-3 pr-8 font-mono text-[12.5px] text-ink transition-colors hover:border-hairline-strong"
+    >
+        {
+            options.map((o) => (
+                <option value={o.href} selected={o.id === version}>
+                    {o.label}
+                </option>
+            ))
+        }
+    </select>
+    <ChevronDownIcon
+        size={13}
+        class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint"
+    />
+</version-select>
+
+<script>
+    class VersionSelect extends HTMLElement {
+        constructor() {
+            super();
+
+            const select = this.querySelector("select")!;
+
+            select.addEventListener("change", () => {
+                location.href = select.value;
+            });
+        }
+    }
+
+    customElements.define("version-select", VersionSelect);
+</script>
