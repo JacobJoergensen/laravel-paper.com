@@ -158,6 +158,4 @@ that failed. Every Paper exception extends `PaperException`:
 | `UnsupportedDatabaseQueryException`    | `newQuery`, `newModelQuery` or `on` is called on a Paper model             |
 | `UnsupportedScopeException`            | A global scope is an Eloquent `Scope` instead of a Closure or Paper scope  |
 
-`UnsupportedRouteBindingException` was deprecated in 1.x and is removed in 2.x.
-
 To check every file before a query hits it, run [`paper:validate`](/docs/2.x/commands).
