@@ -162,7 +162,7 @@ const editUrl = currentId === "changelog"
                         )
                     }
                     {
-                        version !== defaultVersion && (
+                        version !== defaultVersion && !current?.prerelease && (
                             <Callout label="note">
                                 <span data-pagefind-ignore>
                                     You are reading the docs for {version}. The latest docs are at{" "}

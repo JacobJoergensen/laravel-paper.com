@@ -10,7 +10,7 @@ export const docsVersions: DocsVersion[] = [
     { id: "1.x", label: "1.x", branch: "main" },
 ];
 
-export const defaultVersion = "2.x";
+export const defaultVersion = docsVersions.find((v) => !v.prerelease)?.id ?? docsVersions[0]?.id ?? "";
 
 export function docsUrl(version: string, slug: string): string {
     return `/docs/${version}/${slug}`;
