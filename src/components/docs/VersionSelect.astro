@@ -55,3 +55,51 @@ const options = await Promise.all(
 
     customElements.define("version-select", VersionSelect);
 </script>
+
+<style>
+    @supports (appearance: base-select) {
+        select,
+        select::picker(select) {
+            appearance: base-select;
+        }
+
+        select::picker-icon {
+            display: none;
+        }
+
+        select::picker(select) {
+            margin-top: 4px;
+            padding: 4px;
+            border: 1px solid var(--color-hairline);
+            border-radius: 7px;
+            background: var(--color-canvas-raised);
+            box-shadow: var(--shadow-lift);
+        }
+
+        option {
+            padding: 6px 8px;
+            border-radius: 5px;
+            color: var(--color-ink-muted);
+            cursor: pointer;
+            transition:
+                background-color 150ms,
+                color 150ms;
+        }
+
+        option::checkmark {
+            display: none;
+        }
+
+        option:checked {
+            color: var(--color-ink);
+            font-weight: 500;
+        }
+
+        option:hover,
+        option:focus-visible {
+            outline: none;
+            background: var(--color-canvas-sunken);
+            color: var(--color-ink);
+        }
+    }
+</style>
