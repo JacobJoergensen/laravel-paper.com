@@ -43,19 +43,20 @@ Post::where('published', true)->find('draft-post'); // null
 
 ## Constraints
 
-| Method                              | Matches                                                                       |
-| ----------------------------------- | ----------------------------------------------------------------------------- |
-| `where($column, $value)`            | Equality, compared loosely                                                    |
-| `where($column, $operator, $value)` | `=`, `==`, `===`, `!=`, `<>`, `!==`, `>`, `>=`, `<`, `<=`, `like`, `not like` |
-| `whereIn` / `whereNotIn`            | Membership in a list of values                                                |
-| `whereNull` / `whereNotNull`        | A missing or null key                                                         |
-| `whereBetween` / `whereNotBetween`  | An inclusive range, bounds read by position                                   |
-| `whereContains`                     | A value inside an array field                                                 |
-| `whereLike` / `whereNotLike`        | A `%` pattern, case insensitive by default                                    |
-| `whereAny` / `whereAll`             | One constraint across several columns                                         |
-| `whereRegexp` / `whereNotRegexp`    | A regular expression                                                          |
-| `whereColumn`                       | One field compared to another                                                 |
-| `whereDate` and friends             | One part of a date                                                            |
+| Method                                | Matches                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `where($column, $value)`              | Equality, compared loosely                                                    |
+| `where($column, $operator, $value)`   | `=`, `==`, `===`, `!=`, `<>`, `!==`, `>`, `>=`, `<`, `<=`, `like`, `not like` |
+| `whereIn` / `whereNotIn`              | Membership in a list of values                                                |
+| `whereNull` / `whereNotNull`          | A missing or null key                                                         |
+| `whereBetween` / `whereNotBetween`    | An inclusive range, bounds read by position                                   |
+| `whereContains`                       | A value inside an array field                                                 |
+| `whereLike` / `whereNotLike`          | A `%` pattern, case insensitive by default                                    |
+| `whereAny` / `whereAll` / `whereNone` | One constraint across several columns                                         |
+| `whereNot`                            | The opposite of `where`                                                       |
+| `whereRegexp` / `whereNotRegexp`      | A regular expression                                                          |
+| `whereColumn`                         | One field compared to another                                                 |
+| `whereDate` and friends               | One part of a date                                                            |
 
 Each has an `or` counterpart: `orWhere`, `orWhereIn`, `orWhereContains`, and so on.
 
@@ -64,6 +65,8 @@ Post::whereContains('tags', 'laravel')->get();
 Post::whereLike('title', '%hello%')->get();
 Post::whereNotLike('title', '%draft%')->get();
 Post::whereAny(['title', 'content'], 'like', '%flat-file%')->get();
+Post::whereNone(['title', 'content'], 'like', '%draft%')->get();
+Post::whereNot('status', 'draft')->get();
 Post::whereBetween('views', [100, 500])->get();
 Post::whereRegexp('title', '/^v\d+\./')->get();
 Post::whereColumn('sale_price', '<', 'price')->get();
@@ -84,6 +87,18 @@ throws `InvalidArgumentException` when the query is built, not when it runs.
 
 `whereColumn` needs both fields to be read the same way. Comparing a cast field to one without a
 cast throws `InvalidArgumentException`, since the two values would no longer be alike.
+
+`whereNot` also takes a closure. It excludes the records that match the whole group:
+
+```php
+Post::whereNot(fn ($query) => $query->where('featured', true)->where('pinned', true))->get();
+```
+
+`whereIn`, `whereLike` and `whereBetween` take a `not` argument, like in Laravel:
+
+```php
+Post::query()->whereIn('category', ['guide', 'news'], not: true)->get();
+```
 
 To filter on related records, use `has`, `whereHas` and `whereRelation`. See
 [Querying relationship existence](/docs/2.x/relationships#querying-relationship-existence).
@@ -175,6 +190,15 @@ Post::limit(10)->offset(20)->get(); // take() and skip() are aliases
 
 Multiple `orderBy` calls behave like SQL: the first column is primary, the rest are tiebreakers. A
 query with no order comes back in a stable slug order.
+
+`reorder` clears every earlier ordering. That includes `inRandomOrder`. Pass a column to order by
+it instead. `reorderDesc` does the same in descending order:
+
+```php
+$query->reorder()->get();
+$query->reorder('title')->get();
+$query->reorderDesc('date')->get();
+```
 
 A direction other than `asc` or `desc` throws `InvalidArgumentException`. So does a negative
 `limit` or `offset`.

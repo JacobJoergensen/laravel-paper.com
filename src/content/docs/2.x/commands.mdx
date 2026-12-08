@@ -22,6 +22,16 @@ It also reports a file that shares its slug with another. Only the
 [first extension](/docs/2.x/custom-drivers#implement-the-contract) is read, so a query never sees the
 other file.
 
+`--relations` checks references too. It reports a `belongsToPaper` or `belongsToManyPaper` field
+that names a record that does not exist:
+
+```bash
+php artisan paper:validate --relations
+```
+
+The error names the field, the related model and the missing slug, like
+`author_slug references missing Author "jane-doe"`.
+
 The command exits with a non-zero code when a file fails. `--json` prints the failures as a list of
 `model`, `path` and `error`. The `path` is `null` when the whole model fails, like a missing
 content directory.

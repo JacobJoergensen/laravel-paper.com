@@ -94,6 +94,52 @@ $this->belongsToPaper(Author::class, 'written_by');
 
 `belongsToPaper` returns `null` when the field is absent or the related file does not exist.
 
+## One to one
+
+`hasOnePaper` returns a single related record instead of a collection. It reads the same field as
+`hasManyPaper`:
+
+```php
+use JacobJoergensen\LaravelPaper\Relations\HasOnePaper;
+
+class Author extends PaperModel
+{
+    public function profile(): HasOnePaper
+    {
+        return $this->hasOnePaper(Profile::class);
+    }
+}
+```
+
+It returns `null` when no record matches. When several match, it picks the one with the lowest
+slug.
+
+To pick by a column instead, use `latestOfMany`, `oldestOfMany` or `ofMany`:
+
+```php
+public function latestPost(): HasOnePaper
+{
+    return $this->hasOnePaper(Post::class)->latestOfMany();
+}
+
+public function oldestPost(): HasOnePaper
+{
+    return $this->hasOnePaper(Post::class)->oldestOfMany('date');
+}
+
+public function mostViewedPost(): HasOnePaper
+{
+    return $this->hasOnePaper(Post::class)->ofMany('views', 'max');
+}
+```
+
+`latestOfMany` and `oldestOfMany` default to the `created_at` column. On a model without timestamps,
+pass the column. `ofMany` takes `max` or `min`. Any other aggregate throws
+`InvalidArgumentException`.
+
+A record without a value in the column is never picked. On a tie, `max` picks the highest slug and
+`min` the lowest.
+
 ## Many to many
 
 A record can list several slugs in one field. `belongsToManyPaper` reads that list.
@@ -245,6 +291,17 @@ $author->loadCount('posts');
 
 The count is never written to the file when the record is saved.
 
+`withExists` and `loadExists` work the same way. They add a `{relation}_exists` attribute that is
+`true` when the relation has any records:
+
+```php
+$authors = Author::withExists('posts')->get();
+
+$authors->first()->posts_exists;
+
+$author->loadExists('posts');
+```
+
 ## Querying relationship existence
 
 `has` keeps the records that have at least one related record. `doesntHave` keeps the ones that
@@ -273,9 +330,50 @@ Post::whereRelation('author', 'age', '>', 30)->get();
 Each has an `or` counterpart: `orHas`, `orDoesntHave`, `orWhereHas`, `orWhereDoesntHave` and
 `orWhereRelation`.
 
-A dotted relation name like `posts.author` throws `InvalidArgumentException`. Nest a `whereHas`
-inside the closure instead. An unknown relation throws `BadMethodCallException` when the query is
-built.
+Dot notation reaches a nested relation. The constraint applies to its last segment:
+
+```php
+Post::has('author.posts', '>=', 5)->get();
+Post::whereRelation('author.posts', 'published', true)->get();
+```
+
+An unknown relation throws `BadMethodCallException` when the query is built. A constraint with
+`limit` or `offset` throws `InvalidArgumentException`. So does one on `withCount` or `withExists`.
+
+`withWhereHas` filters by a relation and eager loads the matching records in one call:
+
+```php
+Author::withWhereHas('posts', fn ($query) => $query->where('published', true))->get();
+```
+
+Each author it returns has only its published posts loaded.
+
+## Filtering by a related model
+
+`whereBelongsTo` keeps the records that belong to a model or a collection of models:
+
+```php
+Post::whereBelongsTo($author)->get();
+Post::whereBelongsTo($authors)->get();
+Post::whereBelongsTo($author, 'editor')->get();
+```
+
+The relation name defaults to the camel-cased class basename of the related model. Pass a second
+argument to use another relation.
+
+`whereAttachedTo` does the same for a `belongsToManyPaper` relation:
+
+```php
+Post::whereAttachedTo($tag)->get();
+Post::whereAttachedTo($tags, 'topics')->get();
+```
+
+Its relation name defaults to the plural, so a `Tag` uses `tags`. A post matches when its list holds
+any of the given slugs.
+
+Both have an `or` counterpart: `orWhereBelongsTo` and `orWhereAttachedTo`. A missing relation or one
+of the wrong type throws `BadMethodCallException`. An empty collection throws
+`InvalidArgumentException`.
 
 ## Listing a model's relations
 

@@ -5,6 +5,34 @@ group: Reference
 order: 130
 ---
 
+## Version 2.0.0-alpha.2 (2026-12-08)
+
+- Added `hasOnePaper` for one-to-one relations, picking the lowest slug or a column with `latestOfMany`, `oldestOfMany` and `ofMany`
+- Added `--relations` to `paper:validate` to report references to missing records
+- Added `withWhereHas` to filter by a relation and eager load the matching records in one call
+- Added `withExists` and `loadExists` to mark whether a relation has any records
+- Added `reorder` and `reorderDesc` to clear earlier orderings
+- Added `whereBelongsTo` and `whereAttachedTo` with `or` variants to filter by a related model or collection
+- Added `whereNot`, `orWhereNot`, `whereNone` and `orWhereNone` to exclude records matching a condition
+- Improved `has`, `whereHas`, `whereRelation` and their `doesntHave` and `or` variants to accept nested relations like `author.posts`
+- Improved `whereIn`, `whereLike` and `whereBetween` to accept a `$not` argument like Laravel
+- Optimized `whereNull` and `whereNotNull` on columns with a built-in cast such as `datetime`, which no longer build every model
+- Optimized `pluck`, `sum`, `min`, `max` and `avg` to read plain columns without building models
+- Optimized `exists` to stop at the first match instead of sorting every record
+- Optimized `save`, `delete` and body reads to resolve the content path fewer times
+- Optimized eager loading of `hasManyPaper` relations
+- Fixed `pluck` returning a string instead of a date for `created_at`
+- Fixed `withoutGlobalScope` not removing a global scope's `inRandomOrder`
+- Fixed `whereHas` and `withCount` applying a constraint's `limit` across every parent instead of rejecting it
+- Fixed `orWhere` with a closure that adds no conditions matching every record
+- Fixed `whereNotIn` with an empty list excluding records that lack the column
+- Fixed `save` and `delete` failing on a model that uses the `Paper` trait and declares a `writer` method
+- Fixed `InvalidModelException` not being thrown for a model with the `Paper` trait but no `PaperModel` interface
+- Fixed a loaded model reading and writing another content path after `getContentPath` changed
+- Fixed `save` throwing `StaleRecordException` on an unserialized model
+- Fixed `save` overwriting the file before rejecting the driver's output
+- Removed `bodySyntax` from `DriverContract`
+
 ## Version 2.0.0-alpha.1 (2026-11-27)
 
 - Added `increment`, `decrement`, `incrementEach` and `decrementEach` on models and queries, with `*Quietly` variants on models
