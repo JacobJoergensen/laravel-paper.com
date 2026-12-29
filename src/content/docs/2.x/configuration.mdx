@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Choose the manifest cache store, the file watcher and the write concurrency policy.
+description: Choose the model paths, the manifest cache store, the file watcher and the write concurrency policy.
 group: Introduction
 order: 35
 ---
@@ -13,15 +13,32 @@ Paper works without a config file. To change its defaults, publish `config/paper
 php artisan vendor:publish --tag=paper-config
 ```
 
-Every option also reads an environment variable. Often you don't need to publish the file.
+Every option except `model_paths` also reads an environment variable. Often you don't need to
+publish the file.
 
-| Option        | Environment variable | Default       |
-| ------------- | -------------------- | ------------- |
-| `cache_store` | `PAPER_CACHE_STORE`  | `null`        |
-| `watch`       | `PAPER_WATCH`        | `auto`        |
-| `concurrency` | `PAPER_CONCURRENCY`  | `best_effort` |
-| `lock_ttl`    | `PAPER_LOCK_TTL`     | `60`          |
-| `lock_wait`   | `PAPER_LOCK_WAIT`    | `10`          |
+| Option        | Environment variable | Default                |
+| ------------- | -------------------- | ---------------------- |
+| `model_paths` | None                 | `[app_path('Models')]` |
+| `cache_store` | `PAPER_CACHE_STORE`  | `null`                 |
+| `watch`       | `PAPER_WATCH`        | `auto`                 |
+| `concurrency` | `PAPER_CONCURRENCY`  | `best_effort`          |
+| `lock_ttl`    | `PAPER_LOCK_TTL`     | `60`                   |
+| `lock_wait`   | `PAPER_LOCK_WAIT`    | `10`                   |
+
+## Model paths
+
+`model_paths` lists the directories the [`paper:*` commands](/docs/2.x/commands) search for models.
+Add to it when you keep models outside `app/Models`:
+
+```php
+'model_paths' => [
+    app_path('Models'),
+    base_path('modules/*/Models'),
+],
+```
+
+Use absolute paths to folders that hold only models. `*` matches any directory name. Subdirectories
+are searched too. A path that does not match a directory stops the command with an error.
 
 ## The manifest
 

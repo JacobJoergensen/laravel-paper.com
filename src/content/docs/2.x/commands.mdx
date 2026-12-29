@@ -14,9 +14,10 @@ php artisan paper:validate
 php artisan paper:validate "App\Models\Post" "App\Models\Author"
 ```
 
-Without arguments it checks every Paper model in `app/Models`. A Paper model is one that implements
-the `PaperModel` interface, which the `PaperModel` base class does. A model with no files shows
-`no content files found`.
+Without arguments it checks every Paper model in
+[`paper.model_paths`](/docs/2.x/configuration#model-paths), which is `app/Models` by default. A Paper
+model is one that implements the `PaperModel` interface, which the `PaperModel` base class does. A
+model with no files shows `no content files found`.
 
 It also reports a file that shares its slug with another. Only the
 [first extension](/docs/2.x/custom-drivers#implement-the-contract) is read, so a query never sees the
@@ -71,8 +72,8 @@ Run it after you edit files outside the app while [`paper.watch`](/docs/2.x/conf
 Until then, queries keep serving the manifest they have.
 
 `paper:warm`, `paper:clear` and `paper:refresh` take the same model arguments as `paper:validate`.
-Without them they run for every Paper model in `app/Models`. A model that fails prints its error
-and the others still run. The command then exits with a non-zero code.
+Without them they run for every Paper model in `paper.model_paths`. A model that fails prints its
+error and the others still run. The command then exits with a non-zero code.
 
 ## Optimize
 

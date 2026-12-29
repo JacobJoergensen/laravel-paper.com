@@ -65,7 +65,7 @@ class Post extends Model implements PaperModel
 }
 ```
 
-Without the interface, the Artisan commands skip the model. Bulk `update` and `delete` fail too.
+Without the interface, the model throws `InvalidModelException`.
 
 ### Relationships return a relation object
 
@@ -129,6 +129,15 @@ Several query methods now throw on input that used to match nothing or pass sile
 - `chunk`, `paginate` and `simplePaginate` throw on a size or page below 1.
 - `whereBetween` throws unless it gets exactly two values.
 
+### Sorting
+
+**Likelihood of impact: Medium**
+
+`orderBy`, `min` and `max` now ignore case and sort numbers inside text by their value. `apple`
+comes before `Zebra`, and `chapter-2` comes before `chapter-10`. A missing value sorts below every
+other value. In 1.x it counted as equal to `0`. See
+[Ordering and limits](/docs/2.x/querying#ordering-and-limits).
+
 ### Custom drivers
 
 **Likelihood of impact: Medium**
@@ -167,6 +176,20 @@ public function parse(string $contents): array
 ignored. Implement `ScopeContract` instead, or register a closure.
 
 `applyGlobalScopes` on `PaperQueryBuilder` is no longer public.
+
+### Column lists
+
+**Likelihood of impact: Low**
+
+`all`, `find` and `get` now throw `UnsupportedDatabaseQueryException` when you pass a column list.
+In 1.x the list was ignored. Remove it, or use `pluck`.
+
+### Methods that need a connection
+
+**Likelihood of impact: Low**
+
+`saveOrFail`, `updateOrFail`, `deleteOrFail` and `refreshForUpdate` now throw
+`UnsupportedDatabaseQueryException`. Use `save`, `update`, `delete` and `refresh` instead.
 
 ### Closures in where
 

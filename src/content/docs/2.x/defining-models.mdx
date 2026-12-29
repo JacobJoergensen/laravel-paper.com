@@ -205,10 +205,14 @@ Everything that does not depend on a connection:
 - `#[CollectedBy]` for a custom collection class
 - Model events, including `retrieved` when a query builds a record
 - Model factories
+- Queued jobs that hold a model or a collection
 - [Route model binding](/docs/2.x/route-model-binding)
 
 `newQuery`, `newModelQuery` and `on` would return a database builder, so they raise
 `UnsupportedDatabaseQueryException`. Use `Post::query()` instead.
+
+`saveOrFail`, `updateOrFail`, `deleteOrFail` and `refreshForUpdate` raise it too. A database
+transaction or lock does not cover a file. Use `save`, `update`, `delete` and `refresh` instead.
 
 <Callout label="note">
     Timestamps are off unless you add `#[Timestamps]`. See [Timestamps](/docs/2.x/timestamps).

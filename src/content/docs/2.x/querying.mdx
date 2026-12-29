@@ -35,10 +35,11 @@ Post::firstWhere('title', 'Hello World');
 Post::where('published', true)->value('title');
 ```
 
-`find` also applies the constraints already on the query:
+`find` also applies the constraints already on the query. So does `findOrFail`:
 
 ```php
-Post::where('published', true)->find('draft-post'); // null
+Post::where('published', true)->find('draft-post');       // null
+Post::where('published', true)->findOrFail('draft-post'); // throws ModelNotFoundException
 ```
 
 ## Constraints
@@ -73,7 +74,8 @@ Post::whereColumn('sale_price', '<', 'price')->get();
 ```
 
 A `like` pattern is anchored, so `%` is needed at both ends to match a substring. `_` matches a
-single character. Pass `true` as the third argument to `whereLike` for a case-sensitive match.
+single character. Pass `true` as the third argument to `whereLike` for a case-sensitive match. A
+number in the file is matched as text.
 
 Operators are case insensitive, so `LIKE` works the same as `like`.
 
@@ -99,6 +101,15 @@ Post::whereNot(fn ($query) => $query->where('featured', true)->where('pinned', t
 ```php
 Post::query()->whereIn('category', ['guide', 'news'], not: true)->get();
 ```
+
+`where`, `whereIn`, `whereBetween` and their variants accept a backed enum:
+
+```php
+Post::where('status', Status::Published)->get();
+Post::whereIn('status', [Status::Draft, Status::Review])->get();
+```
+
+A column with an enum cast is filtered and sorted by the stored value.
 
 To filter on related records, use `has`, `whereHas` and `whereRelation`. See
 [Querying relationship existence](/docs/2.x/relationships#querying-relationship-existence).
@@ -152,6 +163,14 @@ Post::whereYear('date', 2026)->whereMonth('date', '<', 7)->get();
 The value can be a string or any `DateTimeInterface`. A record whose date is missing or cannot
 be parsed does not match.
 
+`where`, `whereIn` and `whereBetween` take a date object too. They compare the exact time instead of
+one part of it:
+
+```php
+Post::where('date', '>=', now()->subMonth())->get();
+Post::whereBetween('date', [now()->startOfYear(), now()])->get();
+```
+
 ## Grouping and precedence
 
 `and` binds tighter than `or`, the way it does in SQL. Pass a `Closure` to group a set of
@@ -191,6 +210,9 @@ Post::limit(10)->offset(20)->get(); // take() and skip() are aliases
 Multiple `orderBy` calls behave like SQL: the first column is primary, the rest are tiebreakers. A
 query with no order comes back in a stable slug order.
 
+Text sorts without regard to case. Numbers inside text sort by their value, so `chapter-2` comes
+before `chapter-10`. A missing value comes first in ascending order and last in descending order.
+
 `reorder` clears every earlier ordering. That includes `inRandomOrder`. Pass a column to order by
 it instead. `reorderDesc` does the same in descending order:
 
@@ -225,8 +247,9 @@ Post::where('published', true)->sum('views');
 Post::avg('rating'); // average() is an alias
 ```
 
-Null, missing and non-numeric values are skipped, the way SQL aggregates skip `NULL`. On an empty
-result `sum` returns `0` and the others return `null`.
+Null and missing values are skipped, the way SQL aggregates skip `NULL`. `sum` and `avg` also skip
+values that are not numeric. `min` and `max` work on text too, in the same order as `orderBy`. On an
+empty result `sum` returns `0` and the others return `null`.
 
 `countBy` tallies each distinct value of a column, in the order the values first appear:
 
@@ -243,6 +266,9 @@ Each item in an array field like `tags` is counted, and null, missing or nested 
 Post::pluck('title');         // Collection of titles
 Post::pluck('title', 'slug'); // keyed by slug
 ```
+
+A record always loads whole. Passing a column list to `get`, `all` or `find` throws
+`UnsupportedDatabaseQueryException`.
 
 ## Scopes
 

@@ -52,7 +52,8 @@ Post::updateOrCreate(
 
 <Callout label="slug">
     `create` requires a `slug` and does not derive one from another field. If your source data has no slug, generate one
-    yourself with `Str::slug($title)`. Creating without one raises `InvalidSlugException`.
+    yourself with `Str::slug($title)`. A `creating` listener can set it too. Creating without one raises
+    `InvalidSlugException`.
 </Callout>
 
 Creating a record on a slug that already has a file raises `DuplicateSlugException` instead of

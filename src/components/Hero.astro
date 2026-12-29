@@ -1,6 +1,6 @@
 ---
-import GitHubIcon from "./icons/GitHubIcon.astro";
 import { defaultVersion, docsUrl } from "../config/Versions";
+import GitHubIcon from "./icons/GitHubIcon.astro";
 
 interface Props {
     version?: string | undefined;
@@ -13,24 +13,22 @@ const repoUrl = "https://github.com/jacobjoergensen/laravel-paper";
 ---
 
 <div class="relative animate-fade-up">
-    {
-        version && (
-            <a
-                href={docsUrl(defaultVersion, "changelog")}
-                class="mb-6 inline-flex items-center gap-2 rounded-full border border-hairline bg-canvas-raised px-3 py-1.25 font-mono text-[11.5px] text-ink-muted no-underline transition hover:border-hairline-strong hover:text-ink"
-            >
-                <span class="text-accent">v{version}</span>
-                Changelog &rarr;
-            </a>
-        )
-    }
-    <h1 class="mb-6 mt-0 max-w-[16ch] text-balance font-display text-[clamp(48px,8vw,86px)] font-medium leading-[0.98] tracking-[-0.03em]">
-        Eloquent. <span class="italic text-accent">On paper.</span>
+    {version && (
+        <a
+            href={docsUrl(defaultVersion, "changelog")}
+            class="mb-6 inline-flex items-center gap-2 rounded-full border border-hairline bg-canvas-raised px-3 py-1.25 font-mono text-[11.5px] text-ink-muted no-underline transition hover:border-hairline-strong hover:text-ink"
+        >
+            <span class="text-accent">v{version}</span>
+            Changelog &rarr;
+        </a>
+    )}
+    <h1 class="mt-0 mb-6 max-w-[16ch] font-display text-[clamp(48px,8vw,86px)] leading-[0.98] font-medium tracking-[-0.03em] text-balance">
+        Eloquent. <span class="text-accent italic">On paper.</span>
     </h1>
 
-    <p class="mb-9 mt-0 max-w-[52ch] text-pretty text-[18.5px] leading-[1.6] text-ink-muted">
-        Laravel Paper is a Laravel package that adds flat-file driver support for Eloquent. It
-        supports Markdown, JSON and YAML files and works with Laravel 12+ on PHP 8.4+.
+    <p class="mt-0 mb-9 max-w-[52ch] text-[18.5px] leading-[1.6] text-pretty text-ink-muted">
+        Laravel Paper is a Laravel package that adds flat-file driver support for Eloquent. It supports Markdown, JSON
+        and YAML files and works with Laravel 12+ on PHP 8.4+.
     </p>
 
     <div class="flex flex-wrap gap-3">
@@ -45,13 +43,11 @@ const repoUrl = "https://github.com/jacobjoergensen/laravel-paper";
             class="inline-flex items-center gap-2.25 rounded-[9px] border border-hairline-strong px-5 py-3.25 text-[15px] font-medium text-ink no-underline transition hover:bg-canvas-raised"
         >
             <GitHubIcon size={16} /> GitHub
-            {
-                stars !== undefined && (
-                    <span class="border-l border-hairline-strong pl-2.25 font-mono text-[13px] text-ink-muted">
-                        &#9733; {stars.toLocaleString("en-US")}
-                    </span>
-                )
-            }
+            {stars !== undefined && (
+                <span class="border-l border-hairline-strong pl-2.25 font-mono text-[13px] text-ink-muted">
+                    &#9733; {stars.toLocaleString("en-US")}
+                </span>
+            )}
         </a>
     </div>
 </div>

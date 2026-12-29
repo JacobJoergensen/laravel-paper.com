@@ -1,12 +1,11 @@
 ---
 import { getEntry } from "astro:content";
-
 import Bento from "../components/Bento.astro";
+import GetStarted from "../components/GetStarted.astro";
 import Hero from "../components/Hero.astro";
 import Nav from "../components/Nav.astro";
-import GetStarted from "../components/GetStarted.astro";
-import Layout from "../layouts/Layout.astro";
 import { defaultVersion } from "../config/Versions";
+import Layout from "../layouts/Layout.astro";
 
 const changelog = await getEntry("docs", `${defaultVersion}/changelog`);
 const release = /^## Version (\S+) \((\d{4}-\d{2}-\d{2})\)/m.exec(changelog?.body ?? "");

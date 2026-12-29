@@ -50,31 +50,7 @@ inherits its `#[Disk]`.
     A disk model works with `Storage::fake()`. Fake the disk in a test and the model reads and writes the fake.
 </Callout>
 
-## The adapter contract
-
-Both adapters implement `StorageAdapterContract`. It reads, writes, deletes and lists files, and
-reports when each file last changed.
-
-```php
-interface StorageAdapterContract
-{
-    public function read(string $path): ?string;
-
-    public function write(string $path, string $contents): bool;
-
-    public function delete(string $path): bool;
-
-    public function exists(string $path): bool;
-
-    public function lastModified(string $path): ?int;
-
-    public function cacheKey(string $path): string;
-
-    public function ensureDirectoryExists(string $path): void;
-
-    public function listing(string $directory, array $extensions, bool $nested = false): array;
-}
-```
+## Other storage
 
 A model picks its adapter from `#[Disk]`. To store content somewhere else, register a Laravel disk
 for it and name that disk.
@@ -100,6 +76,17 @@ interface ConditionalWriteContract
 }
 ```
 
-`LocalAdapter` implements it. `DiskAdapter` does not, since most disks cannot check and write in
-one step. On a disk, `strict` refuses every write with `UnsupportedConcurrencyException`.
-`best_effort` checks first and writes after, so two writes can still race in the gap.
+`LocalAdapter` implements it. The disks that ship with Laravel do not. On those, `strict` refuses
+every write with `UnsupportedConcurrencyException`. `best_effort` checks first and writes after, so
+two writes can still race in the gap.
+
+To use `strict` on a disk, its filesystem has to implement the contract. Return one from
+`Storage::extend`:
+
+```php
+Storage::extend('conditional-s3', function ($app, array $config) {
+    // return a FilesystemAdapter that implements ConditionalWriteContract
+});
+```
+
+Set that driver on the disk in `config/filesystems.php`.

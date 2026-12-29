@@ -1,26 +1,27 @@
 ---
 import Nav from "../components/Nav.astro";
-import Layout from "../layouts/Layout.astro";
 import { defaultVersion, docsUrl } from "../config/Versions";
+import Layout from "../layouts/Layout.astro";
 ---
 
 <Layout title="404: Page not found - Laravel Paper" description="This page does not exist.">
     <Nav />
     <main id="main" tabindex="-1" class="scroll-mt-20 focus:outline-none">
         <section class="mx-auto flex min-h-[70vh] max-w-184 flex-col justify-center px-(--gutter) py-16">
-            <span class="mb-6 font-display text-[clamp(64px,13vw,104px)] font-medium leading-[0.9] tracking-[-0.04em] text-accent">
+            <span class="mb-6 font-display text-[clamp(64px,13vw,104px)] leading-[0.9] font-medium tracking-[-0.04em] text-accent">
                 404
             </span>
 
-            <h1 class="mb-3.5 mt-0 font-display text-[clamp(26px,4vw,34px)] font-medium leading-[1.12] tracking-[-0.02em]">
+            <h1 class="mt-0 mb-3.5 font-display text-[clamp(26px,4vw,34px)] leading-[1.12] font-medium tracking-[-0.02em]">
                 Page not found.
             </h1>
 
-            <p class="mb-8 mt-0 max-w-[52ch] text-[16.5px] leading-[1.65] text-ink-muted">
-                There is nothing at <code
-                    class="req-path rounded-md border border-hairline bg-canvas-raised px-1.5 py-0.5 font-mono text-[14px] text-ink"
-                    >this address</code
-                >. It may have moved.
+            <p class="mt-0 mb-8 max-w-[52ch] text-[16.5px] leading-[1.65] text-ink-muted">
+                There is nothing at{" "}
+                <code class="req-path rounded-md border border-hairline bg-canvas-raised px-1.5 py-0.5 font-mono text-[14px] text-ink">
+                    this address
+                </code>
+                . It may have moved.
             </p>
 
             <div class="flex flex-wrap gap-3">

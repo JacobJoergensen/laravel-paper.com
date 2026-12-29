@@ -150,12 +150,13 @@ that failed. Every Paper exception extends `PaperException`:
 | `FileSerializeException`               | A driver cannot write a value                                              |
 | `InvalidCollectionException`           | `#[CollectedBy]` names a class that does not extend `PaperCollection`      |
 | `InvalidDriverException`               | `#[Driver]` names a driver that is not registered                          |
+| `InvalidModelException`                | A model lacks the `PaperModel` interface or the `Paper` trait              |
 | `InvalidSlugException`                 | A slug is missing, or contains a character a slug cannot have              |
 | `ManifestCacheException`               | The cache store refuses the manifest. It is reported, not thrown           |
 | `StaleRecordException`                 | The file changed after the record was loaded                               |
 | `UnsupportedCollectionMethodException` | A collection method needs a database query, like `toQuery`                 |
 | `UnsupportedConcurrencyException`      | `paper.concurrency` is unknown, or `strict` meets storage that can't check |
-| `UnsupportedDatabaseQueryException`    | `newQuery`, `newModelQuery` or `on` is called on a Paper model             |
+| `UnsupportedDatabaseQueryException`    | A model method needs a database, like `newQuery`, or gets a column list    |
 | `UnsupportedScopeException`            | A global scope is an Eloquent `Scope` instead of a Closure or Paper scope  |
 
 To check every file before a query hits it, run [`paper:validate`](/docs/2.x/commands).

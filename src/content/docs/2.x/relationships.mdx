@@ -140,6 +140,29 @@ pass the column. `ofMany` takes `max` or `min`. Any other aggregate throws
 A record without a value in the column is never picked. On a tie, `max` picks the highest slug and
 `min` the lowest.
 
+Pass an array to `ofMany` to break ties by another column. Add a closure to limit which records it
+picks from:
+
+```php
+public function latestPublishedPost(): HasOnePaper
+{
+    return $this->hasOnePaper(Post::class)->ofMany(
+        ['date' => 'max', 'views' => 'max'],
+        fn ($query) => $query->where('published', true),
+    );
+}
+```
+
+A tie on every column picks the highest slug. A `limit` or `offset` in the closure throws
+`InvalidArgumentException`.
+
+A constraint in `with` or `whereHas` works differently. It tests the picked record and never picks
+another one. With `latestPost`, an author whose newest post is a draft gets `null` here:
+
+```php
+Author::with(['latestPost' => fn ($query) => $query->where('published', true)])->get();
+```
+
 ## Many to many
 
 A record can list several slugs in one field. `belongsToManyPaper` reads that list.
@@ -302,6 +325,28 @@ $authors->first()->posts_exists;
 $author->loadExists('posts');
 ```
 
+## Totals and highest values
+
+`withSum` totals a column on the related records. `withMax` finds its highest value. Neither loads
+the relation:
+
+```php
+$authors = Author::withSum('posts', 'views')->withMax('posts', 'date')->get();
+
+$authors->first()->posts_sum_views;
+$authors->first()->posts_max_date;
+```
+
+The value is `null` when there are no related records. `withSum` skips values that are not numeric.
+
+Both take `as` and a closure, like `withCount`:
+
+```php
+Author::withSum([
+    'posts as published_views' => fn ($query) => $query->where('published', true),
+], 'views')->orderByDesc('published_views')->get();
+```
+
 ## Querying relationship existence
 
 `has` keeps the records that have at least one related record. `doesntHave` keeps the ones that
@@ -338,7 +383,8 @@ Post::whereRelation('author.posts', 'published', true)->get();
 ```
 
 An unknown relation throws `BadMethodCallException` when the query is built. A constraint with
-`limit` or `offset` throws `InvalidArgumentException`. So does one on `withCount` or `withExists`.
+`limit` or `offset` throws `InvalidArgumentException`. So does one on `withCount`, `withExists`,
+`withSum` or `withMax`.
 
 `withWhereHas` filters by a relation and eager loads the matching records in one call:
 

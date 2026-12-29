@@ -1,14 +1,13 @@
 ---
-import ArrowUpRightIcon from "../components/icons/ArrowUpRightIcon.astro";
-import CopyIcon from "../components/icons/CopyIcon.astro";
+import type { MarkdownHeading } from "astro";
 import Callout from "../components/docs/Callout.astro";
 import VersionSelect from "../components/docs/VersionSelect.astro";
+import ArrowUpRightIcon from "../components/icons/ArrowUpRightIcon.astro";
+import CopyIcon from "../components/icons/CopyIcon.astro";
 import Nav from "../components/Nav.astro";
 import { getDocsNav, getDocsSlugs, groupForSlug, siblingsForSlug } from "../config/DocsNav";
 import { defaultVersion, docsUrl, docsVersions } from "../config/Versions";
 import Layout from "./Layout.astro";
-
-import type { MarkdownHeading } from "astro";
 
 interface Props {
     title: string;
@@ -29,9 +28,11 @@ const { prev, next } = siblingsForSlug(docsNav, currentId);
 
 const OVERVIEW_ID = "overview";
 
-const navLink = "rounded-md border-l-2 border-l-transparent px-2.5 py-1.25 text-[13.5px] no-underline transition hover:text-ink";
+const navLink =
+    "rounded-md border-l-2 border-l-transparent px-2.5 py-1.25 text-[13.5px] no-underline transition hover:text-ink";
 
-const paginationLink = "flex-1 rounded-[10px] border border-hairline bg-canvas-raised px-4.25 py-3.5 no-underline transition hover:border-hairline-strong";
+const paginationLink =
+    "flex-1 rounded-[10px] border border-hairline bg-canvas-raised px-4.25 py-3.5 no-underline transition hover:border-hairline-strong";
 
 const current = docsVersions.find((v) => v.id === version);
 const stable = docsVersions.find((v) => !v.prerelease);
@@ -45,67 +46,66 @@ async function hrefIn(target: string): Promise<string> {
 const stableHref = stable ? await hrefIn(stable.id) : undefined;
 const latestHref = await hrefIn(defaultVersion);
 
-const editUrl = currentId === "changelog"
-    ? `https://github.com/jacobjoergensen/laravel-paper/edit/${current?.branch ?? "main"}/CHANGELOG.md`
-    : `https://github.com/jacobjoergensen/laravel-paper.com/edit/main/src/content/docs/${version}/${currentId}.mdx`;
+const editUrl =
+    currentId === "changelog"
+        ? `https://github.com/jacobjoergensen/laravel-paper/edit/${current?.branch ?? "main"}/CHANGELOG.md`
+        : `https://github.com/jacobjoergensen/laravel-paper.com/edit/main/src/content/docs/${version}/${currentId}.mdx`;
 ---
 
 <Layout title={`${title} - Laravel Paper docs`} description={description}>
     <Nav section={currentId === "changelog" ? "changelog" : "docs"} version={version} currentId={currentId} />
 
     <div class="docs-layout mx-auto grid max-w-wide grid-cols-[248px_minmax(0,1fr)] items-start gap-14 px-(--gutter) max-[900px]:grid-cols-1">
-        <aside class="sticky top-(--nav-height) h-[calc(100vh-var(--nav-height))] -ml-1 overflow-y-auto py-9 pl-1 pr-3 max-[900px]:hidden">
+        <aside class="sticky top-(--nav-height) -ml-1 h-[calc(100vh-var(--nav-height))] overflow-y-auto py-9 pr-3 pl-1 max-[900px]:hidden">
             <VersionSelect version={version} currentId={currentId} class="mb-7" />
 
             <docs-toc>
                 <nav aria-label="Documentation">
-                    {
-                        docsNav.map((g) => (
-                            <div class="mb-5.5">
-                                <div class="mb-2.5 font-mono text-[10.5px] uppercase tracking-widest text-ink-faint">
-                                    {g.group}
-                                </div>
-                                <div class="flex flex-col gap-px">
-                                    {g.items.map((it) => (
-                                        <Fragment>
-                                            <a
-                                                href={it.slug ? docsUrl(version, it.slug) : (it.href ?? "#")}
-                                                class:list={[
-                                                    navLink,
-                                                    it.slug === currentId
-                                                        ? "border-l-accent bg-canvas-raised font-medium text-ink"
-                                                        : "text-ink-muted",
-                                                ]}
-                                            >
-                                                {it.title}
-                                            </a>
-
-                                            {it.slug === currentId && toc.length > 0 && (
-                                                <div class="my-1 ml-3.25 flex flex-col gap-px border-l border-hairline pl-2">
-                                                    <a
-                                                        href={`#${OVERVIEW_ID}`}
-                                                        data-toc-link={OVERVIEW_ID}
-                                                        class="rounded-md py-1 pl-2 pr-1 text-[12.5px] leading-snug text-ink-muted no-underline transition hover:text-ink aria-[current=true]:font-medium aria-[current=true]:text-accent"
-                                                    >
-                                                        Overview
-                                                    </a>
-                                                    {toc.map((h) => (
-                                                        <a
-                                                            href={`#${h.slug}`}
-                                                            data-toc-link={h.slug}
-                                                            class="rounded-md py-1 pl-2 pr-1 text-[12.5px] leading-snug text-ink-muted no-underline transition hover:text-ink aria-[current=true]:font-medium aria-[current=true]:text-accent"
-                                                        >
-                                                            {h.text}
-                                                        </a>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </Fragment>
-                                    ))}
-                                </div>
+                    {docsNav.map((g) => (
+                        <div class="mb-5.5">
+                            <div class="mb-2.5 font-mono text-[10.5px] tracking-widest text-ink-faint uppercase">
+                                {g.group}
                             </div>
-                        ))
-                    }
+                            <div class="flex flex-col gap-px">
+                                {g.items.map((it) => (
+                                    <Fragment>
+                                        <a
+                                            href={it.slug ? docsUrl(version, it.slug) : (it.href ?? "#")}
+                                            class:list={[
+                                                navLink,
+                                                it.slug === currentId
+                                                    ? "border-l-accent bg-canvas-raised font-medium text-ink"
+                                                    : "text-ink-muted",
+                                            ]}
+                                        >
+                                            {it.title}
+                                        </a>
+
+                                        {it.slug === currentId && toc.length > 0 && (
+                                            <div class="my-1 ml-3.25 flex flex-col gap-px border-l border-hairline pl-2">
+                                                <a
+                                                    href={`#${OVERVIEW_ID}`}
+                                                    data-toc-link={OVERVIEW_ID}
+                                                    class="rounded-md py-1 pr-1 pl-2 text-[12.5px] leading-snug text-ink-muted no-underline transition hover:text-ink aria-[current=true]:font-medium aria-[current=true]:text-accent"
+                                                >
+                                                    Overview
+                                                </a>
+                                                {toc.map((h) => (
+                                                    <a
+                                                        href={`#${h.slug}`}
+                                                        data-toc-link={h.slug}
+                                                        class="rounded-md py-1 pr-1 pl-2 text-[12.5px] leading-snug text-ink-muted no-underline transition hover:text-ink aria-[current=true]:font-medium aria-[current=true]:text-accent"
+                                                    >
+                                                        {h.text}
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </Fragment>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
                 </nav>
             </docs-toc>
         </aside>
@@ -113,11 +113,11 @@ const editUrl = currentId === "changelog"
         <main
             id="main"
             tabindex="-1"
-            class="docs-main min-w-0 scroll-mt-20 pb-28 pt-11 focus:outline-none max-[900px]:pt-8"
+            class="docs-main min-w-0 scroll-mt-20 pt-11 pb-28 focus:outline-none max-[900px]:pt-8"
         >
             <article class="docs-article max-w-195" data-pagefind-body data-pagefind-filter={`version:${version}`}>
                 <div class="mb-5.5 flex flex-wrap items-center justify-between gap-4" data-pagefind-ignore>
-                    <div class="font-mono text-[11.5px] uppercase tracking-[0.06em] text-ink-faint">
+                    <div class="font-mono text-[11.5px] tracking-[0.06em] text-ink-faint uppercase">
                         {group}&nbsp;&nbsp;/&nbsp;&nbsp;<span class="text-accent">{title}</span>
                     </div>
                     <div class="flex items-center gap-5">
@@ -144,75 +144,66 @@ const editUrl = currentId === "changelog"
 
                 <h1
                     id={OVERVIEW_ID}
-                    class="mb-4 mt-0 scroll-mt-20 font-display text-[clamp(34px,5vw,44px)] font-medium leading-[1.08] tracking-[-0.022em]"
+                    class="mt-0 mb-4 scroll-mt-20 font-display text-[clamp(34px,5vw,44px)] leading-[1.08] font-medium tracking-[-0.022em]"
                 >
                     {title}
                 </h1>
-                <p class="mb-9 mt-0 text-[17px] leading-[1.65] text-ink-muted">{description}</p>
+                <p class="mt-0 mb-9 text-[17px] leading-[1.65] text-ink-muted">{description}</p>
 
                 <div class="prose">
-                    {
-                        current?.prerelease && stableHref && (
-                            <Callout label={current.prerelease}>
-                                <span data-pagefind-ignore>
-                                    {current.id} is in {current.prerelease}. Its API can still change before the stable
-                                    release. The stable docs are at <a href={stableHref}>{stable?.id}</a>.
-                                </span>
-                            </Callout>
-                        )
-                    }
-                    {
-                        version !== defaultVersion && !current?.prerelease && (
-                            <Callout label="note">
-                                <span data-pagefind-ignore>
-                                    You are reading the docs for {version}. The latest docs are at{" "}
-                                    <a href={latestHref}>{defaultVersion}</a>.
-                                </span>
-                            </Callout>
-                        )
-                    }
+                    {current?.prerelease && stableHref && (
+                        <Callout label={current.prerelease}>
+                            <span data-pagefind-ignore>
+                                {current.id} is in {current.prerelease}. Its API can still change before the stable
+                                release. The stable docs are at <a href={stableHref}>{stable?.id}</a>.
+                            </span>
+                        </Callout>
+                    )}
+                    {version !== defaultVersion && !current?.prerelease && (
+                        <Callout label="note">
+                            <span data-pagefind-ignore>
+                                You are reading the docs for {version}. The latest docs are at{" "}
+                                <a href={latestHref}>{defaultVersion}</a>.
+                            </span>
+                        </Callout>
+                    )}
                     <slot />
                 </div>
 
-                {
-                    (prev ?? next) && (
-                        <nav
-                            aria-label="Page navigation"
-                            data-pagefind-ignore
-                            class="mt-14 flex gap-3 border-t border-hairline pt-8 max-[560px]:flex-col"
-                        >
-                            {prev && (
-                                <a href={docsUrl(version, prev.slug)} class={paginationLink}>
-                                    <span class="mb-1.5 block font-mono text-[10.5px] uppercase tracking-widest text-ink-faint">
-                                        Previous
+                {(prev ?? next) && (
+                    <nav
+                        aria-label="Page navigation"
+                        data-pagefind-ignore
+                        class="mt-14 flex gap-3 border-t border-hairline pt-8 max-[560px]:flex-col"
+                    >
+                        {prev && (
+                            <a href={docsUrl(version, prev.slug)} class={paginationLink}>
+                                <span class="mb-1.5 block font-mono text-[10.5px] tracking-widest text-ink-faint uppercase">
+                                    Previous
+                                </span>
+                                <span class="block text-[14.5px] font-semibold text-ink">
+                                    <span class="text-accent" aria-hidden="true">
+                                        &#8592;&nbsp;
                                     </span>
-                                    <span class="block text-[14.5px] font-semibold text-ink">
-                                        <span class="text-accent" aria-hidden="true">
-                                            &#8592;&nbsp;
-                                        </span>
-                                        {prev.title}
+                                    {prev.title}
+                                </span>
+                            </a>
+                        )}
+                        {next && (
+                            <a href={docsUrl(version, next.slug)} class:list={[paginationLink, "text-right"]}>
+                                <span class="mb-1.5 block font-mono text-[10.5px] tracking-widest text-ink-faint uppercase">
+                                    Next
+                                </span>
+                                <span class="block text-[14.5px] font-semibold text-ink">
+                                    {next.title}
+                                    <span class="text-accent" aria-hidden="true">
+                                        &nbsp;&#8594;
                                     </span>
-                                </a>
-                            )}
-                            {next && (
-                                <a
-                                    href={docsUrl(version, next.slug)}
-                                    class:list={[paginationLink, "text-right"]}
-                                >
-                                    <span class="mb-1.5 block font-mono text-[10.5px] uppercase tracking-widest text-ink-faint">
-                                        Next
-                                    </span>
-                                    <span class="block text-[14.5px] font-semibold text-ink">
-                                        {next.title}
-                                        <span class="text-accent" aria-hidden="true">
-                                            &nbsp;&#8594;
-                                        </span>
-                                    </span>
-                                </a>
-                            )}
-                        </nav>
-                    )
-                }
+                                </span>
+                            </a>
+                        )}
+                    </nav>
+                )}
             </article>
         </main>
     </div>

@@ -1,6 +1,6 @@
 ---
-import SearchIcon from "./icons/SearchIcon.astro";
 import { defaultVersion } from "../config/Versions";
+import SearchIcon from "./icons/SearchIcon.astro";
 
 interface Props {
     version?: string;
@@ -14,7 +14,7 @@ const RESULTS_ID = "search-results";
 <docs-search class="contents" data-version={version}>
     <button
         type="button"
-        class="flex h-7.75 cursor-pointer items-center gap-2 rounded-[7px] border border-hairline bg-transparent pl-2.5 pr-1.5 text-[13px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink max-[900px]:w-7.75 max-[900px]:justify-center max-[900px]:p-0"
+        class="flex h-7.75 cursor-pointer items-center gap-2 rounded-[7px] border border-hairline bg-transparent pr-1.5 pl-2.5 text-[13px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink max-[900px]:w-7.75 max-[900px]:justify-center max-[900px]:p-0"
         aria-label="Search docs"
         data-search-open
     >
@@ -29,7 +29,7 @@ const RESULTS_ID = "search-results";
     </button>
 
     <dialog
-        class="mx-auto mb-auto mt-[12vh] w-[min(640px,calc(100vw-32px))] overflow-hidden rounded-xl border border-hairline bg-canvas-raised p-0 text-ink shadow-lift backdrop:bg-black/35 backdrop:backdrop-blur-[2px]"
+        class="mx-auto mt-[12vh] mb-auto w-[min(640px,calc(100vw-32px))] overflow-hidden rounded-xl border border-hairline bg-canvas-raised p-0 text-ink shadow-lift backdrop:bg-black/35 backdrop:backdrop-blur-[2px]"
         aria-label="Search docs"
         data-search-dialog
     >
@@ -48,13 +48,15 @@ const RESULTS_ID = "search-results";
                 class="h-13 w-full border-0 bg-transparent text-[15px] text-ink outline-none! placeholder:text-ink-faint"
                 data-search-input
             />
-            <kbd class="rounded border border-hairline px-1.25 py-px font-mono text-[10.5px] text-ink-faint">
-                Esc
-            </kbd>
+            <kbd class="rounded border border-hairline px-1.25 py-px font-mono text-[10.5px] text-ink-faint">Esc</kbd>
         </div>
 
-        <div id={RESULTS_ID} role="listbox" class="max-h-[60vh] overflow-y-auto p-2 empty:hidden" data-search-results>
-        </div>
+        <div
+            id={RESULTS_ID}
+            role="listbox"
+            class="max-h-[60vh] overflow-y-auto p-2 empty:hidden"
+            data-search-results
+        ></div>
 
         <p class="m-0 px-5 py-9 text-center text-[13.5px] text-ink-muted empty:hidden" data-search-status></p>
     </dialog>
@@ -110,7 +112,8 @@ const RESULTS_ID = "search-results";
             this.querySelector("[data-search-open]")!.addEventListener("click", () => this.open());
 
             addEventListener("keydown", (e) => {
-                const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable]");
+                const typing =
+                    e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable]");
 
                 if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
                     e.preventDefault();

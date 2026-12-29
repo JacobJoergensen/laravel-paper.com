@@ -1,14 +1,14 @@
 ---
-import Logo from "./Logo.astro";
-import Search from "./Search.astro";
+import { getDocsNav } from "../config/DocsNav";
+import { defaultVersion, docsUrl } from "../config/Versions";
+import VersionSelect from "./docs/VersionSelect.astro";
 import CloseIcon from "./icons/CloseIcon.astro";
 import GitHubIcon from "./icons/GitHubIcon.astro";
 import MenuIcon from "./icons/MenuIcon.astro";
 import MoonIcon from "./icons/MoonIcon.astro";
 import SunIcon from "./icons/SunIcon.astro";
-import VersionSelect from "./docs/VersionSelect.astro";
-import { getDocsNav } from "../config/DocsNav";
-import { defaultVersion, docsUrl } from "../config/Versions";
+import Logo from "./Logo.astro";
+import Search from "./Search.astro";
 
 interface Props {
     section?: "docs" | "changelog";
@@ -18,9 +18,7 @@ interface Props {
 
 const { section, version = defaultVersion, currentId = "getting-started" } = Astro.props;
 
-const links = [
-    { label: "Docs", href: docsUrl(defaultVersion, "getting-started"), key: "docs" },
-];
+const links = [{ label: "Docs", href: docsUrl(defaultVersion, "getting-started"), key: "docs" }];
 
 const repoUrl = "https://github.com/jacobjoergensen/laravel-paper";
 
@@ -33,30 +31,26 @@ const docsNav = section ? await getDocsNav(version) : [];
     <a href="/" class="flex items-center gap-2.5 text-ink no-underline">
         <Logo class="size-6.5 shrink-0" />
         <span class="font-mono text-[15px] font-semibold tracking-[-0.3px]">laravel-paper</span>
-        {
-            section && (
-                <span class="ml-0.5 rounded-[5px] border border-hairline px-1.5 py-0.5 font-mono text-[11px] text-ink-faint">
-                    {section}
-                </span>
-            )
-        }
+        {section && (
+            <span class="ml-0.5 rounded-[5px] border border-hairline px-1.5 py-0.5 font-mono text-[11px] text-ink-faint">
+                {section}
+            </span>
+        )}
     </a>
 
     <div class="flex items-center gap-5.5 text-sm">
         <div class="flex items-center gap-5.5 max-[900px]:hidden">
-            {
-                links.map((l) => (
-                    <a
-                        href={l.href}
-                        class:list={[
-                            "no-underline transition-colors hover:text-accent",
-                            l.key === section ? "text-ink" : "text-ink-muted",
-                        ]}
-                    >
-                        {l.label}
-                    </a>
-                ))
-            }
+            {links.map((l) => (
+                <a
+                    href={l.href}
+                    class:list={[
+                        "no-underline transition-colors hover:text-accent",
+                        l.key === section ? "text-ink" : "text-ink-muted",
+                    ]}
+                >
+                    {l.label}
+                </a>
+            ))}
 
             <a
                 href={repoUrl}
@@ -98,23 +92,21 @@ const docsNav = section ? await getDocsNav(version) : [];
 
     <div
         id={MENU_ID}
-        class="absolute left-0 right-0 top-full hidden max-h-[75dvh] overflow-y-auto border-b border-hairline bg-canvas px-(--gutter) pb-8 pt-6 min-[901px]:hidden"
+        class="absolute top-full right-0 left-0 hidden max-h-[75dvh] overflow-y-auto border-b border-hairline bg-canvas px-(--gutter) pt-6 pb-8 min-[901px]:hidden"
         data-menu-panel
     >
         <div class="flex flex-col gap-px">
-            {
-                links.map((l) => (
-                    <a
-                        href={l.href}
-                        class:list={[
-                            "rounded-md px-2.5 py-2.5 text-[15px] no-underline transition-colors hover:text-ink",
-                            l.key === section ? "text-ink" : "text-ink-muted",
-                        ]}
-                    >
-                        {l.label}
-                    </a>
-                ))
-            }
+            {links.map((l) => (
+                <a
+                    href={l.href}
+                    class:list={[
+                        "rounded-md px-2.5 py-2.5 text-[15px] no-underline transition-colors hover:text-ink",
+                        l.key === section ? "text-ink" : "text-ink-muted",
+                    ]}
+                >
+                    {l.label}
+                </a>
+            ))}
 
             <a
                 href={repoUrl}
@@ -124,36 +116,34 @@ const docsNav = section ? await getDocsNav(version) : [];
             </a>
         </div>
 
-        {
-            section && (
-                <div class="mt-6 border-t border-hairline pt-6">
-                    <VersionSelect version={version} currentId={currentId} class="mb-6" />
+        {section && (
+            <div class="mt-6 border-t border-hairline pt-6">
+                <VersionSelect version={version} currentId={currentId} class="mb-6" />
 
-                    {docsNav.map((g) => (
-                        <div class="mb-5.5 last:mb-0">
-                            <div class="mb-2.5 font-mono text-[10.5px] uppercase tracking-widest text-ink-faint">
-                                {g.group}
-                            </div>
-                            <div class="flex flex-col gap-px">
-                                {g.items.map((it) => (
-                                    <a
-                                        href={it.slug ? docsUrl(version, it.slug) : (it.href ?? "#")}
-                                        class:list={[
-                                            "rounded-md border-l-2 border-l-transparent px-2.5 py-2 text-[14px] no-underline transition hover:text-ink",
-                                            it.slug === currentId
-                                                ? "border-l-accent bg-canvas-raised font-medium text-ink"
-                                                : "text-ink-muted",
-                                        ]}
-                                    >
-                                        {it.title}
-                                    </a>
-                                ))}
-                            </div>
+                {docsNav.map((g) => (
+                    <div class="mb-5.5 last:mb-0">
+                        <div class="mb-2.5 font-mono text-[10.5px] tracking-widest text-ink-faint uppercase">
+                            {g.group}
                         </div>
-                    ))}
-                </div>
-            )
-        }
+                        <div class="flex flex-col gap-px">
+                            {g.items.map((it) => (
+                                <a
+                                    href={it.slug ? docsUrl(version, it.slug) : (it.href ?? "#")}
+                                    class:list={[
+                                        "rounded-md border-l-2 border-l-transparent px-2.5 py-2 text-[14px] no-underline transition hover:text-ink",
+                                        it.slug === currentId
+                                            ? "border-l-accent bg-canvas-raised font-medium text-ink"
+                                            : "text-ink-muted",
+                                    ]}
+                                >
+                                    {it.title}
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        )}
     </div>
 </nav>
 

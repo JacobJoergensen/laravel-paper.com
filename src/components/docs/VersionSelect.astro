@@ -24,20 +24,15 @@ const options = await Promise.all(
 <version-select class:list={["relative block", className]}>
     <select
         aria-label="Documentation version"
-        class="h-8.5 w-full cursor-pointer appearance-none rounded-[7px] border border-hairline bg-canvas-raised pl-3 pr-8 font-mono text-[12.5px] text-ink transition-colors hover:border-hairline-strong"
+        class="h-8.5 w-full cursor-pointer appearance-none rounded-[7px] border border-hairline bg-canvas-raised pr-8 pl-3 font-mono text-[12.5px] text-ink transition-colors hover:border-hairline-strong"
     >
-        {
-            options.map((o) => (
-                <option value={o.href} selected={o.id === version}>
-                    {o.label}
-                </option>
-            ))
-        }
+        {options.map((o) => (
+            <option value={o.href} selected={o.id === version}>
+                {o.label}
+            </option>
+        ))}
     </select>
-    <ChevronDownIcon
-        size={13}
-        class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint"
-    />
+    <ChevronDownIcon size={13} class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-ink-faint" />
 </version-select>
 
 <script>
